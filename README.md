@@ -1,12 +1,12 @@
 <div align="center">
 
-# WCAG Crawler
+# AccessPulse
 
-### The open-source accessibility scanner that cuts through the noise.
+### Accessibility scans that admit what they can't test.
 
-Scan entire websites for WCAG 2.1 AA issues. Smart deduplication groups shared component issues so you fix **1 problem, not 50 duplicates**.
+Crawl a whole site and test it against **WCAG 2.0, 2.1 or 2.2 at level A, AA or AAA**: axe-core plus a real keyboard walk, focus, reflow, text-spacing, autocomplete and field-contrast tests, then a **criterion-by-criterion report** that says what passed, what failed and what still needs a person. Smart deduplication means you fix **1 problem, not 50 duplicates**. (Formerly WCAG Crawler.)
 
-[![WCAG 2.1 AA](https://img.shields.io/badge/WCAG-2.1%20AA-4CAF50?style=for-the-badge)](https://www.w3.org/WAI/WCAG21/quickref/)
+[![WCAG 2.0 · 2.1 · 2.2](https://img.shields.io/badge/WCAG-2.0%20%C2%B7%202.1%20%C2%B7%202.2-c6f432?style=for-the-badge)](https://www.w3.org/WAI/WCAG22/quickref/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![GitHub Stars](https://img.shields.io/github/stars/cankilic-gh/wcag-crawler?style=for-the-badge&logo=github)](https://github.com/cankilic-gh/wcag-crawler)
@@ -16,7 +16,7 @@ Scan entire websites for WCAG 2.1 AA issues. Smart deduplication groups shared c
 
 <br />
 
-<img src="https://raw.githubusercontent.com/cankilic-gh/wcag-crawler/main/.github/screenshot.png" alt="WCAG Crawler - Accessibility Scanner Dashboard" width="800" />
+<img src="docs/launch/1-hero.png" alt="AccessPulse home page: scan form with WCAG version and level pickers, and a grid of WCAG 2.2 AA criteria" width="800" />
 
 </div>
 
@@ -43,6 +43,18 @@ Page 50: Missing alt text        = 1 issue to fix
 
 **Result:** Less noise. Faster fixes. Happier developers.
 
+### And it is honest about coverage
+
+axe-core finds roughly a third of WCAG problems. A site can score 100/100 and still trap keyboard users, hide focus under a cookie banner, or switch off autocomplete on every field. AccessPulse adds the browser-driven tests an auditor would run, and every report lists each success criterion of your chosen standard with one of five states:
+
+| State | Meaning |
+|---|---|
+| **Fails** | An automated check found a failure, with the elements and pages |
+| **Needs review** | Something was flagged that a person must judge (axe "incomplete", cross-page differences, layout exceptions) |
+| **No automated failures** | Checks ran and passed; for most criteria a manual check is still recommended |
+| **Manual test** | No reliable automated signal; a short test recipe is shown |
+| **Not applicable** | The feature the criterion is about (video, forms, sign-in) was not found on any scanned page |
+
 ---
 
 ## Features
@@ -50,7 +62,14 @@ Page 50: Missing alt text        = 1 issue to fix
 | Feature | Description |
 |---------|-------------|
 | **Full Site Crawling** | Automatically discovers and scans all pages within your domain |
-| **WCAG 2.1 AA** | Tests against WCAG 2.0 A, 2.0 AA, 2.1 A, and 2.1 AA criteria |
+| **Choose the standard** | WCAG 2.0, 2.1 or 2.2 at level A, AA or AAA (all 86 criteria of 2.2 catalogued) |
+| **Keyboard walk** | Real Tab presses on every page: keyboard traps, unreachable controls, focus with no visible indicator, focus hidden under sticky content, focus that changes the page |
+| **Reflow & text spacing** | Re-renders at 320 CSS px and with WCAG text spacing; points at the element that scrolls sideways or gets cut off |
+| **Input purpose & field contrast** | Personal-data fields without a valid `autocomplete` (`off` fails 1.3.5) and form borders under 3:1 (1.4.11) |
+| **Cross-page checks** | Duplicate page titles, navigation order changes, help links that move or disappear, multiple ways to find pages |
+| **Conformance matrix** | Every in-scope criterion with its status, evidence and a manual test recipe |
+| **Draft VPAT export** | VPAT 2.5 style WCAG tables in HTML or PDF; automated evidence never becomes "Supports" unless automation decides the criterion |
+| **Reading order preview** | Simulated screen reader pass (Guidepup Virtual Screen Reader), clearly marked as a simulation |
 | **Smart Deduplication** | Groups shared component issues (header, nav, footer) — 50x less noise |
 | **Duplicate Page Detection** | Detects content-identical pages served at different URLs (`.action`, `.do`, `.jsf`) |
 | **Real-Time Progress** | Live updates via WebSocket as your site is scanned |
@@ -98,7 +117,19 @@ docker-compose up -d
 Enter a URL. WCAG Crawler uses [Playwright](https://playwright.dev) to discover all linked pages within your domain — respecting depth limits and URL patterns.
 
 ### 2. Scan
-Each page is tested with [axe-core](https://github.com/dequelabs/axe-core), the industry-standard accessibility engine used by Google, Microsoft, and the US government.
+Each page is tested with [axe-core](https://github.com/dequelabs/axe-core), using only the rules for the selected version and level (for 2.2 AA: `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22a`, `wcag22aa`). axe passes and "needs review" results are stored as evidence too.
+
+### 2b. Test like an auditor
+Then, in the same browser page ([`packages/server/src/checks`](packages/server/src/checks)):
+- **Keyboard walk**: up to 80 real Tab presses, comparing each element's focused and unfocused styles, checking what covers it, and trying Escape when focus seems stuck
+- **Reflow** at 320 × 256 CSS px, separating real failures from tables, code and maps
+- **Text spacing** overrides, reporting text that becomes clipped
+- **Autocomplete** purpose for fields that collect the user's own details
+- **Field border contrast** against the surrounding background
+- **Inventory** of media, forms, sign-in fields, navigation and help links, used for "not applicable" decisions and cross-page checks
+- **Reading order** preview on the first 10 pages (simulation only)
+
+Nothing is submitted: scans load pages and press Tab and Escape only.
 
 ### 3. Deduplicate
 This is the magic. WCAG Crawler:
@@ -108,7 +139,7 @@ This is the magic. WCAG Crawler:
 - **Catches repeated selectors** — `#search-button` failing on every page? One grouped issue
 
 ### 4. Report
-Get actionable reports with severity filtering, before/after code fixes, WCAG criteria references, and direct links to [Deque University](https://dequeuniversity.com/).
+Get a conformance matrix per success criterion, plus issue reports with severity filtering, before/after code fixes and WCAG references. Export as HTML, PDF, draft VPAT (HTML/PDF), Markdown fix report for coding agents, or JSON.
 
 ---
 
@@ -127,9 +158,14 @@ jobs:
       - uses: cankilic-gh/wcag-crawler@main
         with:
           url: 'https://your-site.com'
+          wcag-version: '2.2'     # 2.0, 2.1 or 2.2
+          wcag-level: 'AA'        # A, AA or AAA
           threshold: 70           # Fail if score < 70
           fail-on-critical: true  # Fail on critical issues
+          fail-on-criteria: true  # Fail if any WCAG criterion fails automated checks
 ```
+
+To test a repository, deploy a preview (Vercel, Netlify, or a local server in the job) and pass its URL. The job summary includes the conformance table.
 
 ### Action Inputs
 
@@ -140,6 +176,12 @@ jobs:
 | `max-depth` | `3` | Crawl depth limit |
 | `threshold` | `0` | Minimum score to pass (0-100) |
 | `fail-on-critical` | `false` | Fail if critical issues found |
+| `wcag-version` | `2.1` | `2.0`, `2.1` or `2.2` |
+| `wcag-level` | `AA` | `A`, `AA` or `AAA` |
+| `deep-checks` | `true` | Keyboard, reflow, focus, text-spacing, autocomplete and field-contrast tests |
+| `fail-on-criteria` | `false` | Fail if any success criterion fails automated checks |
+
+Outputs add `failing-criteria` (comma-separated ids) and `manual-criteria` (criteria still needing a person).
 
 ---
 
@@ -224,7 +266,7 @@ Zustand           Node.js 20+
 
 ## Automated Testing Limitations
 
-WCAG Crawler runs [axe-core](https://github.com/dequelabs/axe-core), which detects only **programmatically identifiable** accessibility issues — a subset of the WCAG success criteria. Automated tools cannot evaluate everything: meaningful alt-text quality, logical reading and focus order, keyboard operability of complex widgets, and content clarity all require human judgment and testing with assistive technologies and real users.
+AccessPulse runs [axe-core](https://github.com/dequelabs/axe-core) plus its own browser-driven checks. Together they still cover only part of WCAG: meaningful alt-text quality, captions, error messages, time limits, complex widgets and content clarity all require human judgment and testing with assistive technologies and real users. That is why every report marks each criterion as tested, flagged, or manual, and why the VPAT export is a draft. The reading-order preview is a simulation and never counts as screen reader evidence.
 
 As a result, WCAG Crawler:
 

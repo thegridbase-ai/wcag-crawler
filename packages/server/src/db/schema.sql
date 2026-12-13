@@ -82,3 +82,14 @@ CREATE INDEX IF NOT EXISTS idx_issues_scan ON issues(scan_id);
 CREATE INDEX IF NOT EXISTS idx_issues_shared ON issues(scan_id, is_shared_component, shared_component_group);
 CREATE INDEX IF NOT EXISTS idx_pages_scan ON pages(scan_id);
 CREATE INDEX IF NOT EXISTS idx_shared_scan ON shared_components(scan_id);
+
+-- Per-page evidence for the conformance matrix: which automated checks ran,
+-- axe passes and needs-review results, extra-check reviews, page inventory,
+-- keyboard walk summary and the simulated reading order.
+CREATE TABLE IF NOT EXISTS page_checks (
+  page_id TEXT PRIMARY KEY REFERENCES pages(id) ON DELETE CASCADE,
+  scan_id TEXT NOT NULL REFERENCES scans(id) ON DELETE CASCADE,
+  data JSON NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_page_checks_scan ON page_checks(scan_id);

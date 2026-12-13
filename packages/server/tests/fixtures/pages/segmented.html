@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><head><title>Seg</title><style>
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.opt{padding:4px 8px}
+input:focus-visible + .opt{outline:3px solid #c6f432}
+.bad + .opt{}
+</style></head><body><main><h1>Seg</h1>
+<fieldset><legend>Good</legend><label><input class="sr" type="radio" name="a" checked><span class="opt">One</span></label><label><input class="sr" type="radio" name="a"><span class="opt">Two</span></label></fieldset>
+<fieldset><legend>Bad</legend><label><input class="sr bad" type="checkbox" style="outline:none" onfocus=""><b class="none">Silent</b></label></fieldset>
+</main></body></html>

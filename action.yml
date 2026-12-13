@@ -1,5 +1,5 @@
 name: 'WCAG Accessibility Scanner'
-description: 'Scan your website for WCAG 2.1 AA accessibility issues with smart crawling, axe-core analysis, and deduplication'
+description: 'Crawl a site and test it against WCAG 2.0, 2.1 or 2.2 (A, AA, AAA): axe-core plus keyboard, reflow and focus tests, deduplication and a criterion-by-criterion report'
 branding:
   icon: 'eye'
   color: 'orange'
@@ -22,6 +22,22 @@ inputs:
     default: '0'
   fail-on-critical:
     description: 'Fail the action if critical issues are found'
+    required: false
+    default: 'false'
+  wcag-version:
+    description: 'WCAG version to test against: 2.0, 2.1 or 2.2'
+    required: false
+    default: '2.1'
+  wcag-level:
+    description: 'Conformance level: A, AA or AAA'
+    required: false
+    default: 'AA'
+  deep-checks:
+    description: 'Run keyboard, reflow, focus, text-spacing, autocomplete and field-contrast tests on every page'
+    required: false
+    default: 'true'
+  fail-on-criteria:
+    description: 'Fail the action if any WCAG success criterion fails automated checks'
     required: false
     default: 'false'
   api-url:
@@ -54,6 +70,12 @@ outputs:
   scan-id:
     description: 'The scan ID for API queries'
     value: ${{ steps.scan.outputs.scan-id }}
+  failing-criteria:
+    description: 'Comma-separated WCAG criteria that failed automated checks'
+    value: ${{ steps.scan.outputs.failing-criteria }}
+  manual-criteria:
+    description: 'Number of criteria that still need manual testing or review'
+    value: ${{ steps.scan.outputs.manual-criteria }}
 
 runs:
   using: 'composite'
@@ -69,3 +91,7 @@ runs:
         INPUT_THRESHOLD: ${{ inputs.threshold }}
         INPUT_FAIL_ON_CRITICAL: ${{ inputs.fail-on-critical }}
         INPUT_API_URL: ${{ inputs.api-url }}
+        INPUT_WCAG_VERSION: ${{ inputs.wcag-version }}
+        INPUT_WCAG_LEVEL: ${{ inputs.wcag-level }}
+        INPUT_DEEP_CHECKS: ${{ inputs.deep-checks }}
+        INPUT_FAIL_ON_CRITERIA: ${{ inputs.fail-on-criteria }}

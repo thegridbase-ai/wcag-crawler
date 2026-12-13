@@ -6,8 +6,10 @@ import { scanStorage } from '../lib/storage';
 import { EmptyState } from '../components/common/EmptyState';
 import type { Scan } from '../types';
 import { useAuth } from '../contexts/AuthContext';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 export function ScanHistoryPage() {
+  useDocumentTitle('Scan history');
   const { state } = useAuth();
   const [scans, setScans] = useState<Scan[]>([]);
   const [loading, setLoading] = useState(true);

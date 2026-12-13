@@ -4,6 +4,18 @@ import { IssueModel, Issue } from '../models/issue.model.js';
 import { deduplicationService, SharedComponent } from './deduplication.service.js';
 import { describeSkipReason } from '../utils/audit.utils.js';
 import { logger } from '../utils/logger.js';
+import { PageCheckModel } from '../models/page-check.model.js';
+import { buildConformance, criteriaOfTags, type ConformanceReport } from '../standards/conformance.js';
+import { resolveTarget } from '../standards/scope.js';
+import type { KeyboardSummary } from '../checks/deep-checks.js';
+
+export interface PageInsight {
+  url: string;
+  title: string | null;
+  readingOrder: string[] | null;
+  keyboard: KeyboardSummary | null;
+  reflow: { overflow: boolean; scrollWidth: number } | null;
+}
 
 export interface ReportSummary {
   score: number;
@@ -79,6 +91,8 @@ export interface FullReport {
   sharedComponents: SharedComponentReport[];
   pageSpecificIssues: PageIssueReport[];
   skippedPages: SkippedPageReport[];
+  conformance: ConformanceReport;
+  pageInsights: PageInsight[];
 }
 
 export function countDistinctRuleTypes(
@@ -112,12 +126,31 @@ export class ReportService {
         httpStatus: p.http_status,
       }));
 
+    const checks = PageCheckModel.findByScanId(scanId);
+    const testedPages = pages.filter(p => p.status === 'complete');
+    const conformance = buildConformance(resolveTarget(scan.config), testedPages, issues, checks);
+    const checkByPage = new Map(checks.map(row => [row.page_id, row.data]));
+    const pageInsights: PageInsight[] = testedPages
+      .filter(p => checkByPage.has(p.id))
+      .map(p => {
+        const data = checkByPage.get(p.id)!;
+        return {
+          url: p.url,
+          title: p.title,
+          readingOrder: data.readingOrder,
+          keyboard: data.keyboard,
+          reflow: data.reflow,
+        };
+      });
+
     return {
       scan,
       summary,
       sharedComponents: sharedComponentReports,
       pageSpecificIssues,
       skippedPages,
+      conformance,
+      pageInsights,
     };
   }
 
@@ -290,15 +323,8 @@ export class ReportService {
   }
 
   private extractWcagCriteria(tags: string[]): string[] {
-    const criteria: string[] = [];
-    for (const tag of tags) {
-      // Extract criteria like "wcag143" -> "1.4.3"
-      const match = tag.match(/wcag(\d)(\d)(\d)/);
-      if (match) {
-        criteria.push(`${match[1]}.${match[2]}.${match[3]}`);
-      }
-    }
-    return [...new Set(criteria)];
+    // "wcag143" -> "1.4.3", "wcag1410" -> "1.4.10" (two-digit criteria such as 1.4.10 and 2.4.11).
+    return criteriaOfTags(tags);
   }
 
   calculateAndUpdateScore(scanId: string): void {

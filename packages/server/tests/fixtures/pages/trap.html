@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><head><title>Trap</title><style>a:focus,input:focus{outline:2px solid red}</style></head><body>
+<main><a href="/a">First</a>
+<input id="t" aria-label="Trap field">
+<a href="/b">After</a><a href="/c">More</a><a href="/d">More2</a><a href="/e">More3</a><a href="/f">More4</a>
+</main>
+<script>document.getElementById('t').addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();}});</script>
+</body></html>

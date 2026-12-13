@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><title>Bad page</title><style>
+body{margin:0;font-family:sans-serif;background:#fff}
+.sticky{position:fixed;bottom:0;left:0;right:0;height:120px;background:#333;color:#fff}
+a:focus,button:focus{outline:none}
+.box{height:20px;overflow:hidden;width:200px}
+.wide{width:900px;background:#eee}
+input.faint{border:1px solid #ddd;background:#fff}
+</style></head><body>
+<header><nav><a href="/">Home</a> <a href="/about">About</a> <a href="/contact">Contact us</a></nav></header>
+<main>
+<h1>Hello</h1>
+<div class="box">Short clip text</div>
+<div class="wide">Wide content</div>
+<span onclick="go()">Click me</span>
+<label for="em">Email address</label><input id="em" class="faint" autocomplete="off">
+<label for="fn">First name</label><input id="fn" class="faint">
+<button>Plain button</button>
+<div style="height:600px"></div>
+<a href="/x">Bottom link</a>
+<button id="hidden" tabindex="-1">Removed</button>
+</main>
+<div class="sticky">Cookie banner</div>
+</body></html>

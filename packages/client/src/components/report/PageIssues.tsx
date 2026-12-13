@@ -127,7 +127,7 @@ export function PageIssues({ pages }: PageIssuesProps) {
           onClick={() => setGroupByPath(!groupByPath)}
           className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
             groupByPath
-              ? 'bg-primary text-white'
+              ? 'bg-primary text-primary-ink'
               : 'bg-surface border border-border text-foreground-muted hover:text-foreground'
           }`}
         >

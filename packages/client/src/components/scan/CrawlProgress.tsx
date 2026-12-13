@@ -230,9 +230,9 @@ export function CrawlProgress({ scanId }: CrawlProgressProps) {
                     <div
                       className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold z-10 ${
                         status === phase
-                          ? 'bg-primary text-white'
+                          ? 'bg-primary text-primary-ink'
                           : currentIndex > index
-                          ? 'bg-success text-white'
+                          ? 'bg-success text-primary-ink'
                           : 'bg-border text-foreground-muted'
                       }`}
                     >

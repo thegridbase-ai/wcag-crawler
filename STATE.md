@@ -1,6 +1,6 @@
 # a11y-crawler (WCAG Crawler) - Current State
 
-**Last Updated:** 2026-07-28
+**Last Updated:** 2026-12-13
 **Status:** Active Development
 **Priority:** High
 
@@ -22,6 +22,8 @@
 - README links to an MIT `LICENSE` file that is not present in the repository
 
 ## Recent Changes
+- AccessPulse conformance engine (branch feat/conformance-engine-redesign): WCAG 2.0/2.1/2.2 x A/AA/AAA selection (`wcagLevel`, `deepChecks` config, legacy configs default to 2.1 AA); catalog of all success criteria with automation level and manual recipes (`src/standards`); browser checks beyond axe (`src/checks`: keyboard walk, focus visible/obscured, keyboard trap, context change on focus, reflow 320 px, text spacing, autocomplete 1.3.5, field border contrast 1.4.11, inventory, Guidepup virtual reader preview on first 10 pages); per-page evidence table `page_checks`; criterion-by-criterion conformance matrix and cross-page checks in reports; draft VPAT (`format=vpat|vpat-pdf`) and JSON export; fixed two-digit criterion parsing (1.4.10, 2.4.11 were read as 1.4.1, 2.4.1); GitHub Action inputs wcag-version, wcag-level, deep-checks, fail-on-criteria
+- Client redesigned as AccessPulse: dark design system, self-hosted fonts, landing page with animated criteria grid, report tabs (Conformance, Issues, Pages & keyboard), accessible form controls, per-route titles, skip link
 - Added server-verified Google bearer authentication with exact admin allowlist, immutable Google-sub ownership, anonymous capability hashes, admin-only legacy scans, owner-filtered history, report/export/fix/cancel/delete authorization, authorized Socket.IO joins, and role-scoped scan rate limiting. Policies are anonymous 10/2/1, verified user 50/3/2, admin 100/5/3; only admin may use target-site credentials.
 - Added public-target SSRF protection at route, browser-request, and exact-IP-pinning local proxy layers; private/reserved IPv4/IPv6, redirects, DNS rebinding, service workers, and non-proxied WebRTC are denied for anonymous/user scans. Added a FIFO scan-job scheduler and scan-ID-scoped cancellation to isolate the existing mutable crawler/scanner services.
 - Added Google GIS client UI, session-scoped identity-token storage, per-scan anonymous capability storage, authenticated API/socket requests, owner-aware history, role-aware limits, and header-bearing blob exports. No production OAuth client or deployment was created.
@@ -39,6 +41,8 @@
 - Region fingerprint extraction timeout (10s)
 
 ## Tech Debt
+- Test env: in sandboxes without DNS, the 10 scan-route tests fail at the public-target DNS check (run with a DNS stub to verify); Playwright needs PLAYWRIGHT_BROWSERS_PATH when the installed Chromium build differs
+- Form error testing (3.3.1/3.3.3) needs a domain-ownership verification step before any form submission is allowed
 - Integration tests needed for full dedup pipeline
 - Multiple edge cases require regression tests: redirect dupes, framework suffixes (.action/.do/.jsf), query param variants, content-identical pages
 - Scanner memory management could be improved (sequential browser close)

@@ -1,4 +1,6 @@
-export type WcagVersion = '2.1' | '2.2';
+export type WcagVersion = '2.0' | '2.1' | '2.2';
+
+export type WcagLevel = 'A' | 'AA' | 'AAA';
 
 export type EntitlementTier = 'anonymous' | 'user' | 'admin';
 
@@ -14,6 +16,10 @@ export interface ScanConfig {
   viewport: { width: number; height: number };
   authentication: { authType: 'form' | 'basic'; loginUrl: string; username: string; password: string } | null;
   wcagVersion: WcagVersion;
+  /** Conformance level; older scans omit it and mean AA. */
+  wcagLevel?: WcagLevel;
+  /** Checks beyond axe-core (keyboard, reflow, text spacing ...). Older scans omit it. */
+  deepChecks?: boolean;
   /** Effective entitlement tier this scan ran under (returned redacted; never carries credentials). */
   entitlementTier?: EntitlementTier;
 }
@@ -142,12 +148,65 @@ export interface SkippedPage {
   httpStatus: number | null;
 }
 
+export type CriterionStatus = 'fail' | 'review' | 'pass' | 'manual' | 'na';
+
+export interface ProbeTarget {
+  selector: string;
+  html: string;
+  label: string;
+}
+
+export interface CriterionResult {
+  id: string;
+  name: string;
+  level: WcagLevel;
+  principle: 'Perceivable' | 'Operable' | 'Understandable' | 'Robust';
+  since: WcagVersion;
+  automation: 'auto' | 'partial' | 'manual';
+  status: CriterionStatus;
+  howToTest: string;
+  failures: Array<{ ruleId: string; help: string; helpUrl: string; impact: string; instances: number; pages: number }>;
+  reviews: Array<{ ruleId: string; source: string; message: string; helpUrl: string | null; instances: number; pages: string[]; samples: ProbeTarget[] }>;
+  evidence: string[];
+  note: string | null;
+}
+
+export interface ConformanceReport {
+  target: { version: WcagVersion; level: WcagLevel; label: string };
+  pagesTested: number;
+  checksRun: Record<string, number>;
+  counts: Record<CriterionStatus, number>;
+  verdict: 'fails' | 'no-automated-failures' | 'not-tested';
+  verdictText: string;
+  criteria: CriterionResult[];
+  limitations: string[];
+}
+
+export interface KeyboardSummary {
+  stops: number;
+  completed: boolean;
+  trap: boolean;
+  skipLink: 'ok' | 'hidden' | 'missing';
+  order: Array<{ label: string; selector: string; indicator: boolean }>;
+}
+
+export interface PageInsight {
+  url: string;
+  title: string | null;
+  readingOrder: string[] | null;
+  keyboard: KeyboardSummary | null;
+  reflow: { overflow: boolean; scrollWidth: number } | null;
+}
+
 export interface FullReport {
   scan: Scan;
   summary: ReportSummary;
   sharedComponents: SharedComponent[];
   pageSpecificIssues: PageIssue[];
   skippedPages?: SkippedPage[];
+  /** Absent on reports from older servers. */
+  conformance?: ConformanceReport;
+  pageInsights?: PageInsight[];
 }
 
 // Socket events

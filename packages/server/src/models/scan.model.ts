@@ -3,7 +3,9 @@ import { nanoid } from 'nanoid';
 import { redactCredentialText, redactScanConfig, redactUrlCredentials } from '../entitlements/redaction.js';
 import type { ScanAccessRecord } from '../auth/scan-access.js';
 
-export type WcagVersion = '2.1' | '2.2';
+export type WcagVersion = '2.0' | '2.1' | '2.2';
+
+export type WcagLevel = 'A' | 'AA' | 'AAA';
 
 export type EntitlementTier = 'anonymous' | 'user' | 'admin';
 
@@ -19,6 +21,10 @@ export interface ScanConfig {
   viewport: { width: number; height: number };
   authentication: { authType: 'form' | 'basic'; loginUrl: string; username: string; password: string } | null;
   wcagVersion: WcagVersion;
+  /** Conformance level to test against. Legacy scans omit it and are treated as AA. */
+  wcagLevel?: WcagLevel;
+  /** Run the checks beyond axe-core (keyboard walk, reflow, text spacing ...). Legacy scans omit it. */
+  deepChecks?: boolean;
   /** Effective entitlement tier this scan ran under. Persisted in the JSON config (no schema migration). */
   entitlementTier?: EntitlementTier;
 }

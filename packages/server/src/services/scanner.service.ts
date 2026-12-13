@@ -11,6 +11,26 @@ import { getEffectiveBrowserConcurrency } from '../utils/resource-limits.js';
 import { createBrowserNetworkGuard } from '../auth/network-policy.js';
 import { publicNetworkProxy } from '../auth/public-network-proxy.js';
 import { redactCredentialText, redactUrlCredentials } from '../entitlements/redaction.js';
+import { axeTagsFor, resolveTarget, type WcagTarget } from '../standards/scope.js';
+import { criterionFromTag, tagFromCriterion } from '../standards/wcag-criteria.js';
+import { runDeepChecks, type DeepCheckResult, type ReviewItem } from '../checks/deep-checks.js';
+import { PageCheckModel, type PageCheckData } from '../models/page-check.model.js';
+
+/** Pages that get the simulated screen reader pass (it is slower and only a preview). */
+const READING_ORDER_PAGE_LIMIT = 10;
+const DEEP_CHECK_TIMEOUT_MS = 50000;
+
+interface AxeResultGroup {
+  id: string;
+  help: string;
+  helpUrl: string;
+  tags: string[];
+  nodes: Array<{ target: unknown[]; html: string }>;
+}
+
+function criteriaOf(tags: string[]): string[] {
+  return [...new Set(tags.map(criterionFromTag).filter((id): id is string => id !== null))];
+}
 
 interface AxeViolation {
   id: string;
@@ -40,6 +60,8 @@ export class ScannerService {
   private scanId: string = '';
   private config: ScanConfig | null = null;
   private isCancelled: boolean = false;
+  private target: WcagTarget = { version: '2.1', level: 'AA' };
+  private readingOrderBudget = 0;
 
   async initialize(io: SocketServer): Promise<void> {
     this.io = io;
@@ -62,6 +84,8 @@ export class ScannerService {
     this.scanId = scanId;
     this.config = config;
     this.isCancelled = false;
+    this.target = resolveTarget(config);
+    this.readingOrderBudget = READING_ORDER_PAGE_LIMIT;
 
     const contextOptions: {
       viewport: { width: number; height: number };
@@ -186,12 +210,9 @@ export class ScannerService {
         await playwrightPage.waitForSelector(this.config.waitForSelector, { timeout: 5000 }).catch(() => {});
       }
 
-      // Run axe-core analysis with timeout - WCAG version selectable (default 2.1 AA)
-      // WCAG 2.2 is a superset of 2.1; the wcag22aa tag covers all new 2.2 success criteria
-      // (incl. Level A additions like 3.2.6 Consistent Help and 3.3.7 Redundant Entry).
-      const wcagTags = this.config?.wcagVersion === '2.2'
-        ? ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
-        : ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+      // Run axe-core with the rules for the selected WCAG version and level
+      // (e.g. 2.2 AA runs wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22a, wcag22aa).
+      const wcagTags = axeTagsFor(this.target);
 
       const results = await Promise.race([
         new AxeBuilder({ page: playwrightPage })
@@ -231,6 +252,40 @@ export class ScannerService {
           });
         }
       }
+
+      // Checks beyond axe-core: keyboard walk, focus, reflow, text spacing, autocomplete, field contrast.
+      let deep: DeepCheckResult | null = null;
+      if (this.config?.deepChecks !== false) {
+        const readingOrder = this.readingOrderBudget > 0;
+        if (readingOrder) this.readingOrderBudget--;
+        deep = await Promise.race([
+          runDeepChecks(playwrightPage, { target: this.target, readingOrder }),
+          this.delay(DEEP_CHECK_TIMEOUT_MS).then(() => null),
+        ]).catch(error => {
+          logger.warn(`Deep checks failed on ${safePageUrl}`, { error: redactCredentialText((error as Error).message) });
+          return null;
+        });
+        for (const f of deep?.findings ?? []) {
+          const domRegion = detectRegionFromSelector(f.target.selector);
+          issues.push({
+            scan_id: this.scanId,
+            page_id: page.id,
+            axe_rule_id: f.ruleId,
+            description: f.description,
+            help: f.help,
+            help_url: f.helpUrl,
+            impact: f.impact,
+            wcag_tags: [tagFromCriterion(f.criterion)],
+            target_selector: f.target.selector,
+            html_snippet: f.target.html.substring(0, 500),
+            dom_region: domRegion,
+            region_fingerprint: regionsFingerprint[domRegion] || undefined,
+            failure_summary: f.failureSummary,
+          });
+        }
+      }
+
+      PageCheckModel.upsert(page.id, this.scanId, this.buildPageCheckData(results, deep));
 
       // Save issues to database
       if (issues.length > 0) {
@@ -331,6 +386,40 @@ export class ScannerService {
     }
 
     return result as Record<DomRegion, string>;
+  }
+
+  private buildPageCheckData(
+    results: { passes: unknown[]; incomplete: unknown[]; inapplicable: unknown[] },
+    deep: DeepCheckResult | null,
+  ): PageCheckData {
+    const passes = results.passes as AxeResultGroup[];
+    const incomplete = results.incomplete as AxeResultGroup[];
+    const inapplicable = results.inapplicable as AxeResultGroup[];
+    const axeReviews: ReviewItem[] = incomplete
+      .filter(group => criteriaOf(group.tags).length > 0)
+      .map(group => ({
+        source: 'axe',
+        ruleId: group.id,
+        criteria: criteriaOf(group.tags),
+        message: group.help,
+        helpUrl: group.helpUrl,
+        count: group.nodes.length,
+        samples: group.nodes.slice(0, 3).map(node => ({
+          selector: node.target.map(String).join(' '),
+          html: (node.html || '').substring(0, 300),
+          label: '',
+        })),
+      }));
+    return {
+      ran: ['axe', ...(deep?.ran ?? [])],
+      axePassed: [...new Set(passes.flatMap(group => criteriaOf(group.tags)))],
+      axeInapplicable: [...new Set(inapplicable.flatMap(group => criteriaOf(group.tags)))],
+      reviews: [...axeReviews, ...(deep?.reviews ?? [])],
+      inventory: deep?.inventory ?? null,
+      keyboard: deep?.keyboard ?? null,
+      reflow: deep?.reflow ?? null,
+      readingOrder: deep?.readingOrder ?? null,
+    };
   }
 
   cancel(): void {

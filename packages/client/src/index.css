@@ -1,13 +1,17 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+  :root {
+    color-scheme: dark;
+  }
+
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    scroll-padding-top: 96px;
   }
 
   body {
@@ -16,24 +20,36 @@
 
   h1, h2, h3, h4, h5, h6 {
     @apply font-heading font-semibold text-foreground;
+    letter-spacing: -0.02em;
   }
 
   code, pre {
     @apply font-code;
   }
+
+  a {
+    text-underline-offset: 3px;
+  }
+
+  /* One visible, high-contrast focus ring everywhere (the product is an a11y tool). */
+  :focus-visible {
+    outline: 3px solid #c6f432;
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
 }
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center px-5 py-2.5 rounded-full font-medium transition-all duration-200;
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full font-medium transition-all duration-200 select-none;
   }
 
   .btn-primary {
-    @apply bg-primary text-white hover:bg-primary/90 active:scale-[0.98];
+    @apply bg-primary text-primary-ink hover:brightness-110 active:scale-[0.98] shadow-glow;
   }
 
   .btn-secondary {
-    @apply bg-surface border border-border text-foreground hover:bg-muted;
+    @apply bg-surface-2 border border-border text-foreground hover:border-foreground-muted/50 hover:bg-muted;
   }
 
   .btn-ghost {
@@ -41,67 +57,138 @@
   }
 
   .btn-danger {
-    @apply bg-critical text-white hover:bg-critical/90 active:scale-[0.98];
+    @apply bg-critical text-primary-ink hover:brightness-110 active:scale-[0.98];
   }
 
   .card {
-    @apply bg-surface border border-border rounded-2xl p-5 shadow-card;
+    @apply bg-surface/80 border border-border rounded-2xl p-5 shadow-card backdrop-blur-sm;
   }
 
   .card-hover {
-    @apply card hover:shadow-elevated hover:border-border transition-all duration-200;
+    @apply card hover:shadow-elevated hover:border-foreground-muted/30 transition-all duration-200;
+  }
+
+  .glass {
+    background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+    @apply border border-white/10 backdrop-blur-xl;
   }
 
   .input {
-    @apply w-full bg-surface border border-border rounded-xl px-4 py-3 text-foreground placeholder-foreground-muted/50 focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary/30 transition-all;
+    @apply w-full bg-surface-2 border border-[#6b778c] rounded-xl px-4 py-3 text-foreground placeholder-foreground-muted/70 focus:border-primary transition-all;
+  }
+
+  .label {
+    @apply block text-sm font-medium text-foreground mb-1;
+  }
+
+  .hint {
+    @apply text-xs text-foreground-muted;
   }
 
   .badge {
     @apply inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium;
   }
 
-  .badge-critical {
-    @apply bg-critical/10 text-critical;
+  .badge-critical { @apply bg-critical/15 text-critical; }
+  .badge-serious { @apply bg-serious/15 text-serious; }
+  .badge-moderate { @apply bg-moderate/15 text-moderate; }
+  .badge-minor { @apply bg-minor/15 text-minor; }
+  .badge-success { @apply bg-success/15 text-success; }
+  .badge-accent { @apply bg-accent/15 text-accent; }
+
+  .eyebrow {
+    @apply inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium tracking-wide text-foreground-muted;
   }
 
-  .badge-serious {
-    @apply bg-serious/10 text-serious;
+  .segmented {
+    @apply inline-flex rounded-full border border-border bg-surface-2 p-1;
   }
 
-  .badge-moderate {
-    @apply bg-moderate/10 text-moderate;
+  .segmented-option {
+    @apply relative rounded-full px-3.5 py-1.5 text-sm font-medium text-foreground-muted transition-colors hover:text-foreground cursor-pointer;
   }
 
-  .badge-minor {
-    @apply bg-minor/10 text-minor;
+  .segmented input:checked + .segmented-option {
+    @apply bg-foreground text-background;
   }
 
-  .badge-success {
-    @apply bg-success/10 text-success;
+  .segmented input:focus-visible + .segmented-option {
+    outline: 3px solid #c6f432;
+    outline-offset: 2px;
   }
 
-  .badge-accent {
-    @apply bg-accent/10 text-accent;
-  }
-
-  /* Floating header style like Prompty */
   .floating-header {
-    @apply bg-surface/80 backdrop-blur-md rounded-full shadow-float border border-border/50;
+    @apply glass rounded-full shadow-float;
   }
 
-  /* Feature card - clean minimal style */
   .feature-card {
-    @apply bg-surface border border-border rounded-2xl p-6 transition-all duration-200;
+    @apply relative overflow-hidden rounded-3xl border border-border bg-surface/70 p-6 transition-all duration-300;
   }
 
   .feature-card:hover {
-    @apply border-border shadow-elevated;
+    @apply border-foreground-muted/30 -translate-y-0.5;
   }
 }
 
 @layer utilities {
   .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-foreground to-foreground-muted;
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(100deg, #b9a9ff 0%, #3ee0f5 45%, #c6f432 90%);
+  }
+
+  .text-gradient-animated {
+    @apply bg-clip-text text-transparent animate-shimmer;
+    background-image: linear-gradient(100deg, #b9a9ff, #3ee0f5, #c6f432, #3ee0f5, #b9a9ff);
+    background-size: 200% 100%;
+  }
+
+  .bg-grid {
+    background-image:
+      linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+
+  .sr-only-focusable:not(:focus):not(:focus-within) {
+    @apply sr-only;
+  }
+}
+
+/* Ambient aurora behind every page. Decorative only. */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.aurora::before,
+.aurora::after {
+  content: '';
+  position: absolute;
+  width: 60vmax;
+  height: 60vmax;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.22;
+}
+.aurora::before {
+  top: -30vmax;
+  left: -15vmax;
+  background: radial-gradient(circle, #6d4dff 0%, transparent 65%);
+}
+.aurora::after {
+  top: -25vmax;
+  right: -20vmax;
+  background: radial-gradient(circle, #0fb6cf 0%, transparent 65%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -121,7 +208,7 @@
 
 /* Selection */
 ::selection {
-  @apply bg-accent/20 text-foreground;
+  @apply bg-accent/40 text-foreground;
 }
 
 /* Dark code block scrollbar */
@@ -145,4 +232,38 @@
 
 .code-scrollbar::-webkit-scrollbar-corner {
   background: transparent;
+}
+
+/* Hero criteria tiles: neutral first, then reveal their demo status as the beam passes. */
+.hero-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 9px;
+  color: #a3adc2;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  animation: tileReveal 7s ease-in-out infinite;
+}
+.hero-tile span { opacity: 0.85; }
+@keyframes tileReveal {
+  0%, 8% { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.07); color: #a3adc2; box-shadow: none; }
+  18%, 82% {
+    background: color-mix(in srgb, var(--tile) 22%, transparent);
+    border-color: color-mix(in srgb, var(--tile) 70%, transparent);
+    color: #eef1f7;
+    box-shadow: 0 0 18px color-mix(in srgb, var(--tile) 35%, transparent);
+  }
+  100% { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.07); color: #a3adc2; box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-tile {
+    animation: none;
+    background: color-mix(in srgb, var(--tile) 22%, transparent);
+    border-color: color-mix(in srgb, var(--tile) 70%, transparent);
+    color: #eef1f7;
+  }
 }
