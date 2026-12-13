@@ -30,18 +30,18 @@ const FAQ = [
 ];
 
 export function HomePage() {
-  useDocumentTitle('WCAG 2.0, 2.1 & 2.2 conformance scanner');
+  useDocumentTitle('WCAG & ADA Website Accessibility Checker (Free)');
   return (
     <div className="flex flex-col gap-4">
       <section aria-labelledby="hero-heading" className="tiles">
         <div className="tile-feature flex-[1_1_560px]">
-          <p className="caps mb-4">WCAG 2.0 · 2.1 · 2.2 &nbsp;/&nbsp; A · AA · AAA</p>
-          <h1 id="hero-heading" className="max-w-[22ch] text-large-heading">
-            Accessibility scans that admit what they can&rsquo;t test.
+          <p className="caps mb-4">Free · WCAG 2.0 · 2.1 · 2.2 · A · AA · AAA</p>
+          <h1 id="hero-heading" className="max-w-[24ch] text-large-heading">
+            WCAG &amp; ADA accessibility checker for your whole website
           </h1>
           <p className="mt-3 max-w-[60ch] text-foreground-muted">
-            Crawl a whole site, run axe-core plus real keyboard, focus, reflow and text-spacing tests, and get a
-            criterion-by-criterion WCAG report you can actually defend.
+            Accessibility scans that admit what they can&rsquo;t test. Crawl every page, run axe-core plus real keyboard,
+            focus, reflow and text-spacing tests, and get a criterion-by-criterion WCAG report you can defend.
           </p>
           <div className="mt-6">
             <ScanForm />

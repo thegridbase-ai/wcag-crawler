@@ -43,7 +43,7 @@ Would love feedback, especially from people who write VPATs.
 - [ ] Deploy server and client from this branch; run one scan on a known site end to end
 - [ ] Replace the README screenshot (.github/screenshot.png) with gallery shot 1
 - [ ] New og-image in the AccessPulse style (public/og-image.svg)
-- [ ] Domain: accesspulse.thegridbase.com (wcag.thegridbase.com kept for old links)
+- [ ] Domain: wcag.thegridbase.com (canonical, keyword in the address); accesspulse.thegridbase.com redirects to it
 - [ ] Add the card to the thegridbase.com portfolio
 - [ ] Topics: Developer Tools, Accessibility, Open Source, Web App
 - [ ] Schedule for 12:01 AM PT on a Tuesday–Thursday
