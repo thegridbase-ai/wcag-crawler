@@ -12,7 +12,7 @@ Crawl a whole site and test it against **WCAG 2.0, 2.1 or 2.2 at level A, AA or 
 [![GitHub Stars](https://img.shields.io/github/stars/cankilic-gh/wcag-crawler?style=for-the-badge&logo=github)](https://github.com/cankilic-gh/wcag-crawler)
 [![Powered by axe-core](https://img.shields.io/badge/Powered%20by-axe--core-663399?style=for-the-badge)](https://github.com/dequelabs/axe-core)
 
-[Try It Free](https://wcag.thegridbase.com) · [Report Bug](https://github.com/cankilic-gh/wcag-crawler/issues) · [GitHub Action](#-github-action)
+[Try It Free](https://accesspulse.thegridbase.com) · [Report Bug](https://github.com/cankilic-gh/wcag-crawler/issues) · [GitHub Action](#-github-action)
 
 <br />
 
@@ -85,7 +85,7 @@ axe-core finds roughly a third of WCAG problems. A site can score 100/100 and st
 
 ### Use the Hosted Version (Fastest)
 
-Go to **[wcag.thegridbase.com](https://wcag.thegridbase.com)**, enter a URL, and scan. No account needed.
+Go to **[accesspulse.thegridbase.com](https://accesspulse.thegridbase.com)**, enter a URL, and scan. No account needed.
 
 ### Self-Host
 
