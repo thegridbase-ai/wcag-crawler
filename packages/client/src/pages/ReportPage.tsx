@@ -17,11 +17,11 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 type SeverityFilter = 'critical' | 'serious' | 'moderate' | 'minor';
 type TabId = 'conformance' | 'issues' | 'pages';
 
-const SEVERITY_CONFIG: Record<SeverityFilter, { label: string; activeBg: string }> = {
-  critical: { label: 'Critical', activeBg: 'bg-critical text-primary-ink' },
-  serious: { label: 'Serious', activeBg: 'bg-serious text-primary-ink' },
-  moderate: { label: 'Moderate', activeBg: 'bg-moderate text-primary-ink' },
-  minor: { label: 'Minor', activeBg: 'bg-minor text-primary-ink' },
+const SEVERITY_CONFIG: Record<SeverityFilter, { label: string; dot: string }> = {
+  critical: { label: 'Critical', dot: 'bg-dot-error' },
+  serious: { label: 'Serious', dot: 'bg-cat-orange' },
+  moderate: { label: 'Moderate', dot: 'bg-dot-warn' },
+  minor: { label: 'Minor', dot: 'bg-cat-blue' },
 };
 
 const EXPORTS: Array<{ format: ExportFormat | 'fix'; label: string; hint: string; icon: typeof FileText; ext: string }> = [
@@ -174,8 +174,8 @@ export function ReportPage() {
 
   if (loading) {
     return (
-      <div className="flex h-96 items-center justify-center" role="status">
-        <Loader2 className="h-8 w-8 animate-spin text-foreground-muted" aria-hidden="true" />
+      <div className="tile flex h-96 items-center justify-center" role="status">
+        <Loader2 className="spin h-6 w-6 text-foreground-muted" strokeWidth={1.8} aria-hidden="true" />
         <span className="sr-only">Loading report</span>
       </div>
     );
@@ -183,9 +183,9 @@ export function ReportPage() {
 
   if (error || !report) {
     return (
-      <div className="py-16 text-center">
-        <p className="mb-4 text-critical">{error || 'Report not found'}</p>
-        <Link to="/" className="btn btn-secondary">Go home</Link>
+      <div className="tile">
+        <p className="mb-4 font-semibold text-urgent">{error || 'Report not found'}</p>
+        <Link to="/" className="btn btn-line">Go home</Link>
       </div>
     );
   }
@@ -193,22 +193,20 @@ export function ReportPage() {
   const host = (() => { try { return new URL(report.scan.root_url).hostname; } catch { return report.scan.root_url; } })();
 
   return (
-    <div>
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-center gap-4">
-          <Link to="/" className="btn btn-ghost h-10 w-10 flex-shrink-0 p-0" aria-label="Back to home">
-            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-          </Link>
-          <div className="min-w-0">
-            <p className="text-xs uppercase tracking-[0.14em] text-foreground-muted">Accessibility report</p>
-            <h1 className="truncate text-2xl font-bold sm:text-3xl">{host}</h1>
-            <p className="truncate text-sm text-foreground-muted">{report.scan.root_url}</p>
-          </div>
+    <div className="flex flex-col gap-4">
+      <div className="tile flex flex-wrap items-center gap-3">
+        <Link to="/" className="btn-icon" aria-label="Back to home">
+          <ArrowLeft className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+        </Link>
+        <div className="min-w-0 flex-[1_1_240px]">
+          <p className="caps">Accessibility report</p>
+          <h1 className="text-section-heading wrap-anywhere">{host}</h1>
+          <p className="text-secondary text-foreground-muted wrap-anywhere">{report.scan.root_url}</p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={handleRescan} disabled={rescanning} className="btn btn-secondary">
-            {rescanning ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-4 w-4" aria-hidden="true" />}
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={handleRescan} disabled={rescanning} className="btn btn-line">
+            {rescanning ? <Loader2 className="spin h-4 w-4" strokeWidth={1.8} aria-hidden="true" /> : <RefreshCw className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />}
             Rescan
           </button>
           <div className="relative" ref={exportRef}>
@@ -217,25 +215,25 @@ export function ReportPage() {
               onClick={() => setExportOpen(!exportOpen)}
               aria-expanded={exportOpen}
               aria-controls="export-menu"
-              className="btn btn-primary"
+              className="btn btn-accent"
             >
-              <Download className="h-4 w-4" aria-hidden="true" />
+              <Download className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
               Export
-              <ChevronDown className={`h-4 w-4 transition-transform ${exportOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+              <ChevronDown className={`h-4 w-4 ${exportOpen ? 'rotate-180' : ''}`} strokeWidth={1.8} aria-hidden="true" />
             </button>
             {exportOpen && (
-              <ul id="export-menu" className="absolute right-0 top-full z-50 mt-2 w-72 overflow-hidden rounded-2xl border border-border bg-surface-2 p-1.5 shadow-float">
+              <ul id="export-menu" className="absolute right-0 top-full z-50 mt-2 flex w-72 max-w-[calc(100vw-32px)] flex-col gap-1 rounded-row border border-hairline bg-tile p-1.5 shadow-[0_30px_80px_rgba(0,0,0,0.35)]">
                 {EXPORTS.filter(e => report.conformance || !e.format.toString().startsWith('vpat')).map(item => (
                   <li key={item.format}>
                     <button
                       type="button"
-                      className="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors hover:bg-muted"
+                      className="flex w-full items-start gap-3 rounded-compact px-2 py-2 text-left transition-colors hover:bg-hover"
                       onClick={() => handleDownload(item.format, item.ext)}
                     >
-                      <item.icon className="mt-0.5 h-4 w-4 text-foreground-muted" aria-hidden="true" />
-                      <span>
-                        <span className="block font-medium">{item.label}</span>
-                        <span className="block text-xs text-foreground-muted">{item.hint}</span>
+                      <span className="icon-disc bg-soft"><item.icon className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" /></span>
+                      <span className="min-w-0 pt-0.5">
+                        <span className="row-title block">{item.label}</span>
+                        <span className="block text-meta text-foreground-muted">{item.hint}</span>
                       </span>
                     </button>
                   </li>
@@ -246,13 +244,9 @@ export function ReportPage() {
         </div>
       </div>
 
-      {report.conformance && (
-        <div className="mb-8">
-          <ConformanceOverview conformance={report.conformance} />
-        </div>
-      )}
+      {report.conformance && <ConformanceOverview conformance={report.conformance} />}
 
-      <div role="tablist" aria-label="Report sections" className="mb-6 flex gap-1 overflow-x-auto rounded-full border border-border bg-surface/70 p-1">
+      <div role="tablist" aria-label="Report sections" className="app-bar gap-1 pl-2">
         {tabs.map(t => (
           <button
             key={t.id}
@@ -265,26 +259,20 @@ export function ReportPage() {
             tabIndex={tab === t.id ? 0 : -1}
             onClick={() => setTab(t.id)}
             onKeyDown={onTabKey}
-            className={`flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-              tab === t.id ? 'bg-foreground text-background' : 'text-foreground-muted hover:text-foreground'
-            }`}
+            className="nav-pill"
           >
             {t.label}
-            {t.count !== undefined && (
-              <span className={`rounded-full px-1.5 text-xs ${tab === t.id ? 'bg-background/15' : 'bg-muted'}`}>{t.count}</span>
-            )}
+            {t.count !== undefined && <span className="count-badge">{t.count}</span>}
           </button>
         ))}
       </div>
 
       {tab === 'conformance' && report.conformance && (
-        <div role="tabpanel" id="panel-conformance" aria-labelledby="tab-conformance" className="space-y-8">
-          <section aria-labelledby="matrix-heading">
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-              <div>
-                <h2 id="matrix-heading" className="text-xl font-bold">Success criteria at a glance</h2>
-                <p className="text-sm text-foreground-muted">Select a criterion to see its evidence and how to test it by hand.</p>
-              </div>
+        <div role="tabpanel" id="panel-conformance" aria-labelledby="tab-conformance" className="flex flex-col gap-4">
+          <section aria-labelledby="matrix-heading" className="tile">
+            <div className="mb-4">
+              <h2 id="matrix-heading" className="text-section-heading">Success criteria at a glance</h2>
+              <p className="text-secondary text-foreground-muted">Select a criterion to see its evidence and how to test it by hand.</p>
             </div>
             <ConformanceGrid
               criteria={report.conformance.criteria}
@@ -292,8 +280,8 @@ export function ReportPage() {
               onSelect={(cid) => setSelectedCriterion(cid)}
             />
           </section>
-          <section aria-labelledby="criteria-heading">
-            <h2 id="criteria-heading" className="mb-4 text-xl font-bold">Criteria</h2>
+          <section aria-labelledby="criteria-heading" className="tile">
+            <h2 id="criteria-heading" className="mb-4 text-section-heading">Criteria</h2>
             <CriteriaList
               criteria={report.conformance.criteria}
               filters={statusFilters}
@@ -302,24 +290,22 @@ export function ReportPage() {
               counts={report.conformance.counts}
             />
           </section>
-          <section aria-labelledby="limits-heading" className="rounded-3xl border border-border bg-surface/60 p-6">
-            <h2 id="limits-heading" className="mb-3 text-lg font-bold">What this report cannot tell you</h2>
-            <ul className="list-inside list-disc space-y-1.5 text-sm text-foreground-muted">
-              {report.conformance.limitations.map(l => <li key={l}>{l}</li>)}
+          <section aria-labelledby="limits-heading" className="tile tile-butter">
+            <h2 id="limits-heading" className="mb-3 text-section-heading">What this report cannot tell you</h2>
+            <ul className="divided flex flex-col">
+              {report.conformance.limitations.map(l => <li key={l} className="py-2.5 text-secondary">{l}</li>)}
             </ul>
           </section>
         </div>
       )}
 
       {tab === 'issues' && (
-        <div role="tabpanel" id="panel-issues" aria-labelledby="tab-issues">
-          <div className="mb-8">
-            <ScoreSummary summary={report.summary} />
-          </div>
-          <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Filter by severity">
-              <span className="flex items-center gap-2 text-sm text-foreground-muted">
-                <Filter className="h-4 w-4" aria-hidden="true" />Severity
+        <div role="tabpanel" id="panel-issues" aria-labelledby="tab-issues" className="flex flex-col gap-4">
+          <ScoreSummary summary={report.summary} />
+          <div className="tile flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by severity">
+              <span className="caps mr-1 flex items-center gap-2">
+                <Filter className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />Severity
               </span>
               {(Object.entries(SEVERITY_CONFIG) as [SeverityFilter, typeof SEVERITY_CONFIG[SeverityFilter]][]).map(([severity, config]) => (
                 <button
@@ -327,20 +313,19 @@ export function ReportPage() {
                   type="button"
                   aria-pressed={severityFilters.has(severity)}
                   onClick={() => toggleSeverity(severity)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-medium transition-all ${
-                    severityFilters.has(severity) ? config.activeBg : 'bg-muted text-foreground-muted hover:text-foreground'
-                  }`}
+                  className="filter-pill"
                 >
+                  <span className={`dot ${config.dot}`} aria-hidden="true" />
                   {config.label}
-                  <span className="ml-1 opacity-80">({report.summary.bySeverity[severity]})</span>
+                  <span className="text-[11.5px] font-bold opacity-80">{report.summary.bySeverity[severity]}</span>
                 </button>
               ))}
             </div>
-            <div className="flex items-center gap-2 text-xs">
-              <button type="button" onClick={() => setSeverityFilters(new Set(['critical', 'serious']))} className="btn btn-ghost px-3 py-1.5 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={() => setSeverityFilters(new Set(['critical', 'serious']))} className="btn btn-line btn-sm">
                 Critical &amp; serious
               </button>
-              <button type="button" onClick={() => setSeverityFilters(new Set(['critical', 'serious', 'moderate', 'minor']))} className="btn btn-ghost px-3 py-1.5 text-xs">
+              <button type="button" onClick={() => setSeverityFilters(new Set(['critical', 'serious', 'moderate', 'minor']))} className="btn btn-line btn-sm">
                 Show all
               </button>
             </div>
@@ -350,7 +335,7 @@ export function ReportPage() {
       )}
 
       {tab === 'pages' && (
-        <div role="tabpanel" id="panel-pages" aria-labelledby="tab-pages" className="space-y-6">
+        <div role="tabpanel" id="panel-pages" aria-labelledby="tab-pages" className="flex flex-col gap-4">
           <PagesList pages={pages} />
           <PageInsights insights={report.pageInsights ?? []} />
         </div>

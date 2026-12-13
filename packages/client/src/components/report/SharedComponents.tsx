@@ -23,7 +23,7 @@ export function SharedComponents({ components }: SharedComponentsProps) {
 
   if (components.length === 0) {
     return (
-      <div className="card text-center py-12">
+      <div className="tile">
         <p className="text-foreground-muted">No shared component issues detected.</p>
         <p className="text-sm text-foreground-muted mt-1">
           All issues are page-specific.
@@ -50,14 +50,14 @@ export function SharedComponents({ components }: SharedComponentsProps) {
                 {REGION_ICONS[component.region as keyof typeof REGION_ICONS] || '❓'}
               </span>
               <div className="text-left min-w-0 flex-1">
-                <h3 className="font-heading font-medium text-foreground break-all">
+                <h3 className="font-heading text-display-label text-foreground break-all">
                   {component.label}
                 </h3>
                 <p className="text-sm text-foreground-muted">
                   Found on {component.pageCount} pages
                 </p>
                 {component.pageUrls?.length > 0 && (
-                  <p className="text-[11px] text-foreground-muted/60 break-all mt-0.5">
+                  <p className="text-[11px] text-foreground-muted break-all mt-0.5">
                     {component.pageUrls.map(u => { try { return new URL(u).pathname; } catch { return u; } }).join(', ')}
                   </p>
                 )}
@@ -72,7 +72,7 @@ export function SharedComponents({ components }: SharedComponentsProps) {
           </button>
 
           {expanded.has(component.id) && (
-            <div className="mt-4 pt-4 border-t border-border space-y-3">
+            <div className="mt-4 pt-4 border-t border-hairline space-y-3">
               {component.issues.length === 0 ? (
                 <p className="text-sm text-foreground-muted text-center py-4">
                   No accessibility issues found in this component.

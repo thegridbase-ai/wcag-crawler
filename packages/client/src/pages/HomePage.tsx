@@ -1,4 +1,4 @@
-import { Check, X, Minus } from 'lucide-react';
+import { Check, Minus, X } from 'lucide-react';
 import { ScanForm } from '../components/scan/ScanForm';
 import { FeaturesSection } from '../components/features';
 import { HeroPulse } from '../components/features/HeroPulse';
@@ -32,89 +32,100 @@ const FAQ = [
 export function HomePage() {
   useDocumentTitle('WCAG 2.0, 2.1 & 2.2 conformance scanner');
   return (
-    <div>
-      <section className="relative grid items-center gap-12 pb-10 pt-6 lg:grid-cols-[1.05fr_1fr] lg:gap-10" aria-labelledby="hero-heading">
-        <div className="absolute inset-x-0 -top-28 -z-10 h-[620px] bg-grid [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_70%)]" aria-hidden="true" />
-        <div className="animate-rise">
-          <p className="eyebrow mb-6">
-            <span className="h-1.5 w-1.5 rounded-full bg-lime" aria-hidden="true" />
-            WCAG 2.0 · 2.1 · 2.2 &nbsp;/&nbsp; A · AA · AAA
-          </p>
-          <h1 id="hero-heading" className="text-[2.6rem] font-extrabold leading-[1.02] sm:text-6xl lg:text-[4.1rem]">
-            Accessibility scans that{' '}
-            <span className="text-gradient-animated">admit what they can&rsquo;t&nbsp;test.</span>
+    <div className="flex flex-col gap-4">
+      <section aria-labelledby="hero-heading" className="tiles">
+        <div className="tile-feature flex-[1_1_560px]">
+          <p className="caps mb-4">WCAG 2.0 · 2.1 · 2.2 &nbsp;/&nbsp; A · AA · AAA</p>
+          <h1 id="hero-heading" className="max-w-[22ch] text-large-heading">
+            Accessibility scans that admit what they can&rsquo;t test.
           </h1>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-foreground-muted">
+          <p className="mt-3 max-w-[60ch] text-foreground-muted">
             Crawl a whole site, run axe-core plus real keyboard, focus, reflow and text-spacing tests, and get a
             criterion-by-criterion WCAG report you can actually defend.
           </p>
-          <div className="mt-8">
+          <div className="mt-6">
             <ScanForm />
           </div>
         </div>
-        <div className="animate-rise [animation-delay:150ms] lg:pl-4">
-          <HeroPulse />
+
+        <div className="flex flex-[1_1_340px] flex-col gap-4">
+          <div className="tile tile-accent flex flex-1 flex-col gap-6">
+            <p className="caps">Every criterion accounted for</p>
+            <div>
+              <p className="hero-num" aria-hidden="true">86</p>
+              <p className="mt-3 max-w-[30ch] text-display-label font-heading">
+                <span className="sr-only">86 </span>WCAG 2.2 success criteria, each with a status, its evidence and a manual test recipe.
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 
-      <section aria-labelledby="compare-heading" className="py-16">
+      <section aria-labelledby="board-heading" className="tile">
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="board-heading" className="text-section-heading">What a report looks like</h2>
+          <p className="text-meta text-foreground-muted">Illustrative example · acme-bar.org · WCAG 2.2 AA · 55 criteria</p>
+        </div>
+        <HeroPulse />
+      </section>
+
+      <section aria-labelledby="compare-heading" className="tiles">
         <h2 id="compare-heading" className="sr-only">How AccessPulse differs from a typical scanner</h2>
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-3xl border border-border bg-surface/60 p-7">
-            <p className="font-code text-xs uppercase tracking-[0.14em] text-foreground-muted">Typical scanner <span className="normal-case tracking-normal">(illustrative example)</span></p>
-            <div className="mt-5 flex items-end gap-4">
-              <span className="font-heading text-7xl font-extrabold text-foreground">100</span>
-              <span className="mb-3 text-foreground-muted">/ 100 · “Compliant”</span>
-            </div>
-            <ul className="mt-6 space-y-2.5 text-sm text-foreground-muted">
-              <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-status-pass" aria-hidden="true" />Home and register pages scanned</li>
-              <li className="flex gap-2"><Minus className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />Never pressed Tab</li>
-              <li className="flex gap-2"><Minus className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />autocomplete=&quot;off&quot; counted as valid</li>
-              <li className="flex gap-2"><Minus className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />Silent about the 60% it cannot see</li>
-            </ul>
+        <div className="tile flex-[1_1_420px]">
+          <p className="caps">Typical scanner · illustrative example</p>
+          <div className="mt-4 flex items-end gap-3">
+            <span className="stat-num">100</span>
+            <span className="pb-1 text-foreground-muted">/ 100 · “Compliant”</span>
           </div>
-          <div className="relative overflow-hidden rounded-3xl border border-lime/40 bg-surface/80 p-7 shadow-glow">
-            <p className="font-code text-xs uppercase tracking-[0.14em] text-lime">AccessPulse, same site <span className="normal-case tracking-normal text-foreground-muted">(illustrative example)</span></p>
-            <div className="mt-5 grid grid-cols-3 gap-3">
-              <div><span className="font-heading text-5xl font-extrabold text-status-fail">7</span><p className="text-sm text-foreground-muted">criteria fail</p></div>
-              <div><span className="font-heading text-5xl font-extrabold text-status-review">4</span><p className="text-sm text-foreground-muted">need review</p></div>
-              <div><span className="font-heading text-5xl font-extrabold text-status-manual">29</span><p className="text-sm text-foreground-muted">manual tests</p></div>
-            </div>
-            <ul className="mt-6 space-y-2.5 text-sm">
-              <li className="flex gap-2"><X className="mt-0.5 h-4 w-4 flex-shrink-0 text-status-fail" aria-hidden="true" />Focus ring removed on 38 links (2.4.7)</li>
-              <li className="flex gap-2"><X className="mt-0.5 h-4 w-4 flex-shrink-0 text-status-fail" aria-hidden="true" />Cookie banner hides focused field (2.4.11)</li>
-              <li className="flex gap-2"><X className="mt-0.5 h-4 w-4 flex-shrink-0 text-status-fail" aria-hidden="true" />Form borders at 1.5:1 (1.4.11)</li>
-              <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-status-pass" aria-hidden="true" />A recipe for every manual check</li>
-            </ul>
+          <ul className="mt-5 flex flex-col gap-2">
+            <li className="row-compact"><Check className="h-4 w-4 flex-shrink-0 text-dot-ok" strokeWidth={1.8} aria-hidden="true" /><span className="text-[13.5px] font-semibold">Home and register pages scanned</span></li>
+            <li className="row-compact"><Minus className="h-4 w-4 flex-shrink-0 text-foreground-muted" strokeWidth={1.8} aria-hidden="true" /><span className="text-[13.5px] font-semibold">Never pressed Tab</span></li>
+            <li className="row-compact"><Minus className="h-4 w-4 flex-shrink-0 text-foreground-muted" strokeWidth={1.8} aria-hidden="true" /><span className="text-[13.5px] font-semibold">autocomplete=&quot;off&quot; counted as valid</span></li>
+            <li className="row-compact"><Minus className="h-4 w-4 flex-shrink-0 text-foreground-muted" strokeWidth={1.8} aria-hidden="true" /><span className="text-[13.5px] font-semibold">Silent about what it cannot see</span></li>
+          </ul>
+        </div>
+        <div className="tile-feature tile-inverse flex-[1_1_420px]">
+          <p className="caps kicker">AccessPulse, same site · illustrative example</p>
+          <div className="mt-4 flex flex-wrap gap-x-8 gap-y-4">
+            <div><span className="stat-num">7</span><p className="text-meta font-semibold text-foreground-muted">criteria fail</p></div>
+            <div><span className="stat-num">4</span><p className="text-meta font-semibold text-foreground-muted">need review</p></div>
+            <div><span className="stat-num">29</span><p className="text-meta font-semibold text-foreground-muted">manual tests</p></div>
           </div>
+          <ul className="mt-5 flex flex-col gap-2">
+            <li className="row-compact"><X className="h-4 w-4 flex-shrink-0" strokeWidth={1.8} aria-hidden="true" /><span className="text-[13.5px] font-semibold">Focus ring removed on 38 links (2.4.7)</span></li>
+            <li className="row-compact"><X className="h-4 w-4 flex-shrink-0" strokeWidth={1.8} aria-hidden="true" /><span className="text-[13.5px] font-semibold">Cookie banner hides the focused field (2.4.11)</span></li>
+            <li className="row-compact"><X className="h-4 w-4 flex-shrink-0" strokeWidth={1.8} aria-hidden="true" /><span className="text-[13.5px] font-semibold">Form borders at 1.5:1 (1.4.11)</span></li>
+            <li className="row-compact"><Check className="h-4 w-4 flex-shrink-0" strokeWidth={1.8} aria-hidden="true" /><span className="text-[13.5px] font-semibold">A recipe for every manual check</span></li>
+          </ul>
         </div>
       </section>
 
       <FeaturesSection />
 
-      <section aria-labelledby="how-heading" className="py-16">
-        <h2 id="how-heading" className="mb-10 text-center text-3xl font-bold sm:text-4xl">Three steps, no setup</h2>
-        <ol className="grid gap-4 md:grid-cols-3">
+      <section aria-labelledby="how-heading" className="tile">
+        <h2 id="how-heading" className="mb-4 text-section-heading">Three steps, no setup</h2>
+        <ol className="tiles">
           {STEPS.map(step => (
-            <li key={step.n} className="rounded-3xl border border-border bg-surface/60 p-6">
-              <span className="font-code text-sm text-lime">{step.n}</span>
-              <h3 className="mt-3 text-xl font-bold">{step.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-foreground-muted">{step.body}</p>
+            <li key={step.n} className="inset flex-[1_1_260px]">
+              <span className="stat-num">{step.n}</span>
+              <h3 className="mt-3 text-display-label">{step.title}</h3>
+              <p className="mt-1 text-secondary text-foreground-muted">{step.body}</p>
             </li>
           ))}
         </ol>
       </section>
 
-      <section aria-labelledby="faq-heading" className="mx-auto max-w-3xl py-16">
-        <h2 id="faq-heading" className="mb-8 text-center text-3xl font-bold sm:text-4xl">Honest answers</h2>
-        <div className="space-y-3">
+      <section aria-labelledby="faq-heading" className="tile">
+        <h2 id="faq-heading" className="mb-4 text-section-heading">Honest answers</h2>
+        <div className="flex flex-col gap-2">
           {FAQ.map(item => (
-            <details key={item.q} className="group rounded-2xl border border-border bg-surface/60 p-5 open:border-foreground-muted/40">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">
-                {item.q}
-                <span className="text-xl text-foreground-muted transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+            <details key={item.q} className="group rounded-row bg-soft">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-row px-4 py-3 row-title [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0">{item.q}</span>
+                <span className="text-lg leading-none text-foreground-muted group-open:hidden" aria-hidden="true">+</span>
+                <span className="hidden text-lg leading-none text-foreground-muted group-open:inline" aria-hidden="true">−</span>
               </summary>
-              <p className="mt-3 text-sm leading-relaxed text-foreground-muted">{item.a}</p>
+              <p className="px-4 pb-4 text-secondary text-foreground-muted">{item.a}</p>
             </details>
           ))}
         </div>

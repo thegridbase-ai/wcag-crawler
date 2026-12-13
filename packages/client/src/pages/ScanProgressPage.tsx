@@ -69,38 +69,27 @@ export function ScanProgressPage() {
   if (!id) return null;
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <button
-          onClick={() => navigate('/')}
-          className="flex items-center gap-2 text-foreground-muted hover:text-foreground transition-colors"
-        >
-          <ArrowLeft className="w-5 h-5" />
-          <span>Back</span>
+    <div className="flex flex-col gap-4">
+      <div className="tile flex flex-wrap items-center gap-3">
+        <button type="button" onClick={() => navigate('/')} className="btn-icon" aria-label="Back to home">
+          <ArrowLeft className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
         </button>
-
+        <div className="min-w-0 flex-[1_1_240px]">
+          <h1 className="text-section-heading">Scan in progress</h1>
+          <p className="mt-1 flex flex-wrap gap-2">
+            <span className="tag tone-neutral">
+              <Shield className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+              WCAG {config?.wcagVersion ?? '2.1'} {config?.wcagLevel ?? 'AA'}
+            </span>
+            {config?.deepChecks !== false && <span className="tag tone-violet">Keyboard, reflow &amp; focus tests</span>}
+          </p>
+        </div>
         {status !== 'complete' && status !== 'failed' && (
-          <button
-            onClick={handleCancel}
-            className="btn btn-danger"
-          >
-            <XCircle className="w-4 h-4 mr-2" />
-            Cancel Scan
+          <button type="button" onClick={handleCancel} className="btn btn-line">
+            <XCircle className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+            Cancel scan
           </button>
         )}
-      </div>
-
-      <div className="flex items-center gap-4 mb-6">
-        <h1 className="text-2xl font-heading font-bold text-foreground">
-          Scan in progress
-        </h1>
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/30">
-          <Shield className="w-4 h-4 text-primary" aria-hidden="true" />
-          <span className="text-sm font-medium text-primary">
-            WCAG {config?.wcagVersion ?? '2.1'} {config?.wcagLevel ?? 'AA'}
-            {config?.deepChecks !== false ? ' · keyboard, reflow & focus tests' : ''}
-          </span>
-        </div>
       </div>
 
       <CrawlProgress scanId={id} />

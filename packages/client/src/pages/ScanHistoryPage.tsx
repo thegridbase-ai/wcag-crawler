@@ -58,127 +58,67 @@ export function ScanHistoryPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-96">
-        <Loader2 className="w-8 h-8 text-foreground-muted animate-spin" />
+      <div className="tile flex h-96 items-center justify-center" role="status">
+        <Loader2 className="spin h-6 w-6 text-foreground-muted" strokeWidth={1.8} aria-hidden="true" />
+        <span className="sr-only">Loading scans</span>
       </div>
     );
   }
 
   return (
-    <div>
-      <h1 className="text-2xl font-heading font-bold text-foreground mb-6">
-        Scan History
-      </h1>
+    <section className="tile" aria-labelledby="history-heading">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <h1 id="history-heading" className="text-section-heading">Scan History</h1>
+        {scans.length > 0 && <span className="text-meta text-foreground-muted">{scans.length} scans</span>}
+      </div>
 
       {scans.length === 0 ? (
         <EmptyState
-          icon={<ExternalLink className="w-8 h-8" />}
+          icon={<ExternalLink className="h-6 w-6" strokeWidth={1.8} />}
           title="No scans yet"
           description="Start a new scan to see your history here."
           action={
-            <Link to="/" className="btn btn-primary">
+            <Link to="/" className="btn btn-accent">
               Start New Scan
             </Link>
           }
         />
       ) : (
-        <div className="card overflow-hidden">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-border">
-                <th className="text-left py-3 px-4 text-sm font-medium text-foreground-muted">
-                  URL
-                </th>
-                <th className="text-center py-3 px-4 text-sm font-medium text-foreground-muted">
-                  Score
-                </th>
-                <th className="text-center py-3 px-4 text-sm font-medium text-foreground-muted">
-                  Pages
-                </th>
-                <th className="text-center py-3 px-4 text-sm font-medium text-foreground-muted">
-                  Issues
-                </th>
-                <th className="text-center py-3 px-4 text-sm font-medium text-foreground-muted">
-                  Status
-                </th>
-                <th className="text-right py-3 px-4 text-sm font-medium text-foreground-muted">
-                  Date
-                </th>
-                <th className="w-12"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {scans.map((scan) => (
-                <tr
-                  key={scan.id}
-                  className="border-b border-border/50 hover:bg-muted/50 transition-colors"
+        <ul className="flex flex-col gap-2">
+          {scans.map((scan) => {
+            const href = scan.status === 'complete' ? `/scans/${scan.id}/report` : `/scans/${scan.id}/progress`;
+            const tone = scan.status === 'complete' ? 'tone-success' : scan.status === 'failed' ? 'tone-urgent' : 'tone-violet';
+            return (
+              <li key={scan.id} className="row items-center">
+                <span className="icon-disc">
+                  {scan.status === 'complete' && scan.score !== null
+                    ? <span className="text-[12px] font-bold text-ink">{scan.score}</span>
+                    : <ExternalLink className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <Link to={href} className="row-title block wrap-anywhere hover:text-link">
+                    {scan.root_url}
+                  </Link>
+                  <span className={`tag mt-1 capitalize sm:hidden ${tone}`}>{scan.status}</span>
+                  <p className="text-secondary text-foreground-muted">
+                    {scan.status === 'complete' && scan.score !== null ? `Score ${scan.score} · ` : ''}
+                    {scan.total_pages} pages · {scan.total_issues || 0} issues · {formatDate(scan.created_at)}
+                  </p>
+                </div>
+                <span className={`tag hidden capitalize sm:inline-flex ${tone}`}>{scan.status}</span>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(scan.id)}
+                  className="btn-icon"
+                  aria-label={`Delete scan of ${scan.root_url}`}
                 >
-                  <td className="py-3 px-4">
-                    <Link
-                      to={
-                        scan.status === 'complete'
-                          ? `/scans/${scan.id}/report`
-                          : `/scans/${scan.id}/progress`
-                      }
-                      className="text-foreground hover:text-accent transition-colors truncate block max-w-xs"
-                    >
-                      {scan.root_url}
-                    </Link>
-                  </td>
-                  <td className="py-3 px-4 text-center">
-                    {scan.status === 'complete' && scan.score !== null ? (
-                      <span
-                        className={`font-heading font-bold ${
-                          scan.score >= 80
-                            ? 'text-success'
-                            : scan.score >= 50
-                            ? 'text-moderate'
-                            : 'text-critical'
-                        }`}
-                      >
-                        {scan.score}
-                      </span>
-                    ) : (
-                      <span className="text-foreground-muted">—</span>
-                    )}
-                  </td>
-                  <td className="py-3 px-4 text-center text-foreground">
-                    {scan.total_pages}
-                  </td>
-                  <td className="py-3 px-4 text-center text-foreground">
-                    {scan.total_issues || 0}
-                  </td>
-                  <td className="py-3 px-4 text-center">
-                    <span
-                      className={`badge ${
-                        scan.status === 'complete'
-                          ? 'badge-success'
-                          : scan.status === 'failed'
-                          ? 'badge-critical'
-                          : 'badge-accent'
-                      } capitalize`}
-                    >
-                      {scan.status}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 text-right text-sm text-foreground-muted">
-                    {formatDate(scan.created_at)}
-                  </td>
-                  <td className="py-3 px-4">
-                    <button
-                      onClick={() => handleDelete(scan.id)}
-                      className="p-2 rounded-lg hover:bg-critical/10 text-foreground-muted hover:text-critical transition-colors"
-                      title="Delete scan"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  <Trash2 className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       )}
-    </div>
+    </section>
   );
 }

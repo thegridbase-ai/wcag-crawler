@@ -30,7 +30,7 @@ function Segmented<T extends string>({
   const current = options.find(o => o.value === value);
   return (
     <fieldset className="flex flex-col gap-1.5">
-      <legend className="mb-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-foreground-muted">{legend}</legend>
+      <legend className="caps mb-2">{legend}</legend>
       <div className="segmented w-fit">
         {options.map(option => (
           <label key={option.value}>
@@ -46,7 +46,7 @@ function Segmented<T extends string>({
           </label>
         ))}
       </div>
-      <p className="hint max-w-[16rem]" aria-live="polite">{current?.description}</p>
+      <p className="hint max-w-[18rem]" aria-live="polite">{current?.description}</p>
     </fieldset>
   );
 }
@@ -143,11 +143,11 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="text-left">
-      <div className="glass rounded-[28px] p-2 shadow-float">
+      <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <label htmlFor={`${ids}-url`} className="sr-only">Website address to scan</label>
-          <div className="flex min-w-0 flex-1 items-center rounded-[22px] bg-background/60 px-4 ring-1 ring-white/10 focus-within:ring-2 focus-within:ring-primary">
-            <Globe className="h-5 w-5 flex-shrink-0 text-foreground-muted" aria-hidden="true" />
+          <div className="flex h-[46px] min-w-0 flex-1 items-center rounded-full border border-control bg-field px-4 transition-colors hover:border-ink focus-within:border-ink focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink">
+            <Globe className="h-5 w-5 flex-shrink-0 text-foreground-muted" strokeWidth={1.8} aria-hidden="true" />
             <input
               id={`${ids}-url`}
               type="url"
@@ -158,29 +158,29 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
               placeholder="https://your-site.com"
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? errorId : `${ids}-limits`}
-              className="min-w-0 flex-1 border-none bg-transparent px-3 py-4 text-base text-foreground placeholder-foreground-muted/70 outline-none focus-visible:outline-none"
+              className="h-full min-w-0 flex-1 border-none bg-transparent px-3 text-[14px] text-ink placeholder:text-foreground-muted outline-none focus-visible:outline-none"
             />
           </div>
           <button
             type="submit"
             disabled={isLoading}
-            className="btn btn-primary h-[56px] justify-center rounded-[22px] px-7 text-base font-semibold disabled:opacity-60"
+            className="btn btn-accent"
           >
             {isLoading ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <Loader2 className="spin h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
                 {warmup.status === 'ready' ? 'Starting…' : 'Waking scanner…'}
               </>
             ) : (
               <>
                 Run audit
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               </>
             )}
           </button>
         </div>
 
-        <div className="grid gap-4 px-3 pb-2 pt-4 sm:grid-cols-2">
+        <div className="flex flex-wrap gap-x-8 gap-y-4">
           <Segmented<WcagVersion>
             legend="WCAG version"
             name={`${ids}-version`}
@@ -195,60 +195,65 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
             value={(config.wcagLevel ?? 'AA') as WcagLevel}
             onChange={(wcagLevel) => setConfig({ ...config, wcagLevel })}
           />
-          <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-border bg-surface-2/70 px-3.5 py-3 sm:col-span-2">
-            <input
-              type="checkbox"
-              checked={config.deepChecks !== false}
-              onChange={(e) => setConfig({ ...config, deepChecks: e.target.checked })}
-              className="mt-0.5 h-4 w-4 flex-shrink-0 accent-[#c6f432]"
-            />
-            <Keyboard className="mt-0.5 h-4 w-4 flex-shrink-0 text-foreground-muted" aria-hidden="true" />
-            <span>
-              <span className="block text-sm font-medium">Keyboard, reflow &amp; focus tests</span>
-              <span className="hint block">Real Tab presses, 320 px reflow, text spacing and field contrast on every page.</span>
+          <div className="row w-full items-center">
+            <span className="icon-disc"><Keyboard className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" /></span>
+            <span className="min-w-0 flex-1">
+              <span id={`${ids}-deep-label`} className="row-title block">Keyboard, reflow &amp; focus tests</span>
+              <span id={`${ids}-deep-hint`} className="block text-secondary text-foreground-muted">Real Tab presses, 320 px reflow, text spacing and field contrast on every page.</span>
             </span>
-          </label>
+            <span className="hit-32 self-center">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={config.deepChecks !== false}
+                aria-labelledby={`${ids}-deep-label`}
+                aria-describedby={`${ids}-deep-hint`}
+                onClick={() => setConfig({ ...config, deepChecks: config.deepChecks === false })}
+                className="switch"
+              />
+            </span>
+          </div>
         </div>
       </div>
 
-      <div className="mt-3 min-h-[1.5rem] text-center text-sm">
+      <div className="mt-3 min-h-[1.5rem] text-meta">
         {error ? (
-          <p id={errorId} role="alert" className="font-medium text-critical">{error}</p>
+          <p id={errorId} role="alert" className="font-semibold text-urgent">{error}</p>
         ) : warmup.status === 'waking' ? (
           <p className="text-foreground-muted" role="status" aria-live="polite">
-            <Loader2 className="mr-1 inline h-3 w-3 animate-spin align-[-1px]" aria-hidden="true" />
+            <Loader2 className="spin mr-1 inline h-3 w-3 align-[-1px]" strokeWidth={1.8} aria-hidden="true" />
             The scanner is waking up ({Math.round(warmup.waitedMs / 1000)}s). You can type your address now.
           </p>
         ) : warmup.status === 'down' ? (
-          <p className="text-critical" role="status">The scanner is not responding right now. Try again in a minute.</p>
+          <p className="font-semibold text-urgent" role="status">The scanner is not responding right now. Try again in a minute.</p>
         ) : (
           <p id={`${ids}-limits`} className="text-foreground-muted">{limitText}</p>
         )}
       </div>
 
-      <div className="mt-2 flex justify-center">
+      <div className="mt-1">
         <button
           type="button"
           onClick={() => setShowAdvanced(!showAdvanced)}
           aria-expanded={showAdvanced}
           aria-controls={`${ids}-advanced`}
-          className="btn btn-ghost px-4 py-2 text-sm"
+          className="btn btn-line btn-sm"
         >
-          <ChevronDown className={`h-4 w-4 transition-transform ${showAdvanced ? 'rotate-180' : ''}`} aria-hidden="true" />
+          <ChevronDown className={`h-4 w-4 ${showAdvanced ? 'rotate-180' : ''}`} strokeWidth={1.8} aria-hidden="true" />
           Advanced options
         </button>
       </div>
 
       {showAdvanced && (
-        <div id={`${ids}-advanced`} className="card mt-4 space-y-6">
+        <div id={`${ids}-advanced`} className="inset mt-4 space-y-6">
           <div className="grid gap-6 sm:grid-cols-2">
             <div>
               <label htmlFor={`${ids}-pages`} className="label">Max pages</label>
               <p id={`${ids}-pages-hint`} className="hint mb-2">Maximum number of pages to scan</p>
               {policy.maxPages === null ? (
-                <div className="flex items-center justify-between rounded-lg border border-border px-3 py-2 text-sm">
+                <div className="row-compact justify-between bg-tile">
                   <span className="text-foreground-muted">Page limit</span>
-                  <span className="font-medium text-foreground">Unlimited</span>
+                  <span className="font-semibold">Unlimited</span>
                 </div>
               ) : (
                 <>
@@ -261,11 +266,11 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
                     value={config.maxPages ?? 10}
                     aria-describedby={`${ids}-pages-hint`}
                     onChange={(e) => setConfig({ ...config, maxPages: parseInt(e.target.value) })}
-                    className="w-full accent-[#c6f432]"
+                    className="w-full accent-[#121212]"
                   />
-                  <div className="mt-1 flex justify-between text-xs text-foreground-muted">
+                  <div className="mt-1 flex justify-between text-meta text-foreground-muted">
                     <span>10</span>
-                    <span className="font-medium text-foreground">{config.maxPages}</span>
+                    <span className="font-semibold text-ink">{config.maxPages}</span>
                     <span>{policy.maxPages}</span>
                   </div>
                 </>
@@ -283,11 +288,11 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
                 value={config.maxDepth}
                 aria-describedby={`${ids}-depth-hint`}
                 onChange={(e) => setConfig({ ...config, maxDepth: parseInt(e.target.value) })}
-                className="w-full accent-[#c6f432]"
+                className="w-full accent-[#121212]"
               />
-              <div className="mt-1 flex justify-between text-xs text-foreground-muted">
+              <div className="mt-1 flex justify-between text-meta text-foreground-muted">
                 <span>1</span>
-                <span className="font-medium text-foreground">{config.maxDepth}</span>
+                <span className="font-semibold text-ink">{config.maxDepth}</span>
                 <span>{policy.maxDepth}</span>
               </div>
             </div>
@@ -305,11 +310,7 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
                     type="button"
                     aria-pressed={selected}
                     onClick={() => setConfig({ ...config, viewport: { width: preset.width, height: preset.height } })}
-                    className={`rounded-full border px-4 py-2 text-sm transition-all ${
-                      selected
-                        ? 'border-foreground bg-foreground text-background'
-                        : 'border-border text-foreground-muted hover:border-foreground-muted hover:text-foreground'
-                    }`}
+                    className="filter-pill"
                   >
                     {preset.label}
                   </button>
@@ -319,25 +320,27 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
           </fieldset>
 
           {policy.allowAuthentication && (
-            <div className="space-y-4 rounded-xl border border-border p-4">
+            <div className="space-y-4 rounded-inset bg-tile p-4">
               <label className="flex cursor-pointer items-center gap-3">
-                <input
-                  type="checkbox"
-                  checked={authEnabled}
-                  onChange={(e) => setAuthEnabled(e.target.checked)}
-                  className="h-4 w-4 accent-[#c6f432]"
-                />
-                <Lock className="h-4 w-4 text-foreground-muted" aria-hidden="true" />
+                <span className="hit-32">
+                  <input
+                    type="checkbox"
+                    checked={authEnabled}
+                    onChange={(e) => setAuthEnabled(e.target.checked)}
+                    className="checkbox"
+                  />
+                </span>
+                <Lock className="h-4 w-4 text-foreground-muted" strokeWidth={1.8} aria-hidden="true" />
                 <span>
-                  <span className="text-sm font-medium text-foreground">Scan behind a sign-in</span>
-                  <span className="block text-xs text-foreground-muted">Sign in first to reach protected pages</span>
+                  <span className="row-title block">Scan behind a sign-in</span>
+                  <span className="block text-secondary text-foreground-muted">Sign in first to reach protected pages</span>
                 </span>
               </label>
 
               {authEnabled && (
                 <div className="space-y-3 pl-7">
                   <fieldset>
-                    <legend className="mb-2 text-xs font-medium text-foreground-muted">Sign-in type</legend>
+                    <legend className="caps mb-2">Sign-in type</legend>
                     <div className="flex gap-2">
                       {(['basic', 'form'] as const).map(type => (
                         <button
@@ -345,17 +348,13 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
                           type="button"
                           aria-pressed={authType === type}
                           onClick={() => setAuthType(type)}
-                          className={`rounded-full border px-4 py-2 text-sm transition-all ${
-                            authType === type
-                              ? 'border-foreground bg-foreground text-background'
-                              : 'border-border text-foreground-muted hover:border-foreground-muted'
-                          }`}
+                          className="filter-pill"
                         >
                           {type === 'basic' ? 'HTTP Basic Auth' : 'Form login'}
                         </button>
                       ))}
                     </div>
-                    <p className="mt-1 text-xs text-foreground-muted">
+                    <p className="mt-1 hint">
                       {authType === 'basic'
                         ? 'For sites where the browser shows its own user name and password prompt'
                         : 'For sites with a sign-in page'}
@@ -363,42 +362,42 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
                   </fieldset>
                   {authType === 'form' && (
                     <div>
-                      <label htmlFor={`${ids}-login`} className="mb-1 block text-xs font-medium text-foreground-muted">Sign-in page URL</label>
+                      <label htmlFor={`${ids}-login`} className="label">Sign-in page URL</label>
                       <input
                         id={`${ids}-login`}
                         type="url"
                         value={authFields.loginUrl}
                         onChange={(e) => setAuthFields({ ...authFields, loginUrl: e.target.value })}
                         placeholder="https://example.com/login"
-                        className="input text-sm"
+                        className="input"
                       />
                     </div>
                   )}
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
-                      <label htmlFor={`${ids}-user`} className="mb-1 block text-xs font-medium text-foreground-muted">Test user name</label>
+                      <label htmlFor={`${ids}-user`} className="label">Test user name</label>
                       <input
                         id={`${ids}-user`}
                         type="text"
                         value={authFields.username}
                         onChange={(e) => setAuthFields({ ...authFields, username: e.target.value })}
-                        className="input text-sm"
+                        className="input"
                         autoComplete="off"
                       />
                     </div>
                     <div>
-                      <label htmlFor={`${ids}-pass`} className="mb-1 block text-xs font-medium text-foreground-muted">Test user password</label>
+                      <label htmlFor={`${ids}-pass`} className="label">Test user password</label>
                       <input
                         id={`${ids}-pass`}
                         type="password"
                         value={authFields.password}
                         onChange={(e) => setAuthFields({ ...authFields, password: e.target.value })}
-                        className="input text-sm"
+                        className="input"
                         autoComplete="new-password"
                       />
                     </div>
                   </div>
-                  <p className="text-xs text-foreground-muted">
+                  <p className="hint">
                     Use a test account. Credentials are used for the sign-in only and are not stored.
                   </p>
                 </div>
@@ -418,7 +417,7 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
                 excludePatterns: e.target.value.split('\n').filter(Boolean),
               })}
               placeholder={'/logout\n/api/*\n*.pdf'}
-              className="input h-24 resize-none text-sm"
+              className="input h-24"
             />
           </div>
         </div>

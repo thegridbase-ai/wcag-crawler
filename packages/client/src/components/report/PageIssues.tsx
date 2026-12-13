@@ -110,9 +110,9 @@ export function PageIssues({ pages }: PageIssuesProps) {
 
   if (pages.length === 0) {
     return (
-      <div className="card text-center py-12">
+      <div className="tile">
         <p className="text-foreground-muted">No issues found with current filters.</p>
-        <p className="text-sm text-foreground-muted/60 mt-1">
+        <p className="text-sm text-foreground-muted mt-1">
           Try expanding the severity filters to see more issues.
         </p>
       </div>
@@ -125,11 +125,8 @@ export function PageIssues({ pages }: PageIssuesProps) {
       <div className="flex items-center justify-end mb-4">
         <button
           onClick={() => setGroupByPath(!groupByPath)}
-          className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
-            groupByPath
-              ? 'bg-primary text-primary-ink'
-              : 'bg-surface border border-border text-foreground-muted hover:text-foreground'
-          }`}
+          aria-pressed={groupByPath}
+          className="filter-pill"
         >
           <Layers className="w-3.5 h-3.5" />
           Group similar pages
@@ -156,7 +153,7 @@ export function PageIssues({ pages }: PageIssuesProps) {
                       {group.title}
                     </h3>
                     {group.pages.length > 1 && (
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-accent/10 text-accent font-medium whitespace-nowrap flex-shrink-0">
+                      <span className="tag tone-violet whitespace-nowrap flex-shrink-0">
                         {group.pages.length} pages
                       </span>
                     )}
@@ -167,7 +164,7 @@ export function PageIssues({ pages }: PageIssuesProps) {
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={(e) => e.stopPropagation()}
-                      className="text-xs text-foreground-muted hover:text-accent flex items-center gap-1 group break-all"
+                      className="text-xs text-foreground-muted hover:text-link flex items-center gap-1 group break-all"
                     >
                       <span>{group.basePath}</span>
                       <ExternalLink className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
@@ -175,8 +172,8 @@ export function PageIssues({ pages }: PageIssuesProps) {
                   )}
                   {group.sourceUrl && (
                     <div className="flex items-center gap-1 mt-0.5">
-                      <ArrowUpRight className="w-3 h-3 text-foreground-muted/50 flex-shrink-0" />
-                      <span className="text-[11px] text-foreground-muted/60 break-all">
+                      <ArrowUpRight className="w-3 h-3 text-foreground-muted flex-shrink-0" />
+                      <span className="text-[11px] text-foreground-muted break-all">
                         Found on: {group.sourceUrl}
                       </span>
                     </div>
@@ -184,17 +181,13 @@ export function PageIssues({ pages }: PageIssuesProps) {
                 </div>
               </div>
 
-              <span className={`text-sm font-medium px-3 py-1 rounded-full whitespace-nowrap flex-shrink-0 ${
-                group.uniqueIssueCount > 0
-                  ? 'bg-critical/10 text-critical'
-                  : 'bg-muted text-foreground-muted'
-              }`}>
+              <span className={`tag flex-shrink-0 ${group.uniqueIssueCount > 0 ? 'tone-urgent' : 'tone-neutral'}`}>
                 {group.uniqueIssueCount} {group.uniqueIssueCount === 1 ? 'issue' : 'issues'}
               </span>
             </button>
 
             {expanded.has(group.basePath) && (
-              <div className="mt-4 pt-4 border-t border-border space-y-3">
+              <div className="mt-4 pt-4 border-t border-hairline space-y-3">
                 {group.issues.map((issue, index) => (
                   <IssueCard key={`${issue.ruleId}-${issue.target}-${index}`} issue={issue} />
                 ))}

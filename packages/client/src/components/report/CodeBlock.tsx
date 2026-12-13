@@ -114,13 +114,13 @@ export function CodeBlock({ code, variant = 'neutral', diffLines = [] }: CodeBlo
   };
 
   return (
-    <div className="rounded-xl bg-[#1e1e2e] overflow-hidden font-code">
+    <div className="rounded-compact bg-[#121212] overflow-hidden font-code">
       <div className="overflow-x-auto max-h-64 overflow-y-auto code-scrollbar">
         <table className="w-full text-[13px] leading-relaxed">
           <tbody>
             {highlightedLines.map((line, idx) => (
               <tr key={idx} className={getLineHighlight(line.isDiffLine)}>
-                <td className="pl-4 pr-3 py-1.5 text-right text-slate-500 select-none w-10 text-xs sticky left-0 bg-[#1e1e2e]">
+                <td className="pl-4 pr-3 py-1.5 text-right text-slate-500 select-none w-10 text-xs sticky left-0 bg-[#121212]">
                   {line.lineNumber}
                 </td>
                 <td className="pr-4 py-1.5 whitespace-pre">

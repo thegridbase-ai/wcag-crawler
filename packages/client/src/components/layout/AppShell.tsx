@@ -9,34 +9,35 @@ interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps) {
   return (
-    <div className="relative min-h-screen overflow-x-clip bg-background">
+    <div className="min-h-screen bg-canvas">
       <a
         href="#main-content"
-        className="sr-only-focusable fixed left-4 top-4 z-[60] rounded-full bg-primary px-4 py-2 font-medium text-primary-ink"
+        className="sr-only-focusable fixed left-4 top-4 z-[60] rounded-full bg-ink px-4 py-2 font-semibold text-tile"
       >
         Skip to main content
       </a>
-      <div className="aurora" aria-hidden="true" />
-      <Header />
-      <main id="main-content" tabIndex={-1} className="relative z-10 px-4 pb-16 pt-28 sm:px-6 lg:px-8 focus:outline-none">
-        <div className="mx-auto max-w-6xl">{children}</div>
-      </main>
-      <footer className="relative z-10 border-t border-border/70 px-4 py-10 sm:px-6 lg:px-8">
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 text-sm text-foreground-muted sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <LogoMark className="h-7 w-7" />
-            <p>
-              <span className="font-semibold text-foreground">AccessPulse</span> by TheGridBase. Automated testing finds
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-5">
+        <div className="z-50 bg-canvas pb-4 pt-4 sm:sticky sm:top-0">
+          <Header />
+        </div>
+        <main id="main-content" tabIndex={-1} className="pb-10">
+          {children}
+        </main>
+        <footer className="flex flex-col gap-4 border-t border-hairline py-8 text-meta text-foreground-muted sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-3">
+            <LogoMark className="h-6 w-6" />
+            <p className="min-w-0">
+              <span className="font-semibold text-ink">AccessPulse</span> by TheGridBase. Automated testing finds
               failures; it cannot prove conformance.
             </p>
           </div>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2">
-            <Link to="/history" className="hover:text-foreground">Scan history</Link>
-            <a href="https://github.com/thegridbase-ai/wcag-crawler#-github-action" className="hover:text-foreground">GitHub Action</a>
-            <a href="https://www.w3.org/WAI/WCAG22/quickref/" className="hover:text-foreground">WCAG quick reference</a>
+            <Link to="/history" className="text-link hover:text-ink">Scan history</Link>
+            <a href="https://github.com/thegridbase-ai/wcag-crawler#github-action" className="text-link hover:text-ink">GitHub Action</a>
+            <a href="https://www.w3.org/WAI/WCAG22/quickref/" className="text-link hover:text-ink">WCAG quick reference</a>
           </nav>
-        </div>
-      </footer>
+        </footer>
+      </div>
     </div>
   );
 }

@@ -1,28 +1,8 @@
 export const SEVERITY_COLORS = {
-  critical: {
-    bg: 'bg-critical/10',
-    text: 'text-critical',
-    border: 'border-critical/20',
-    hex: '#dc2626',
-  },
-  serious: {
-    bg: 'bg-serious/10',
-    text: 'text-serious',
-    border: 'border-serious/20',
-    hex: '#ea580c',
-  },
-  moderate: {
-    bg: 'bg-moderate/10',
-    text: 'text-moderate',
-    border: 'border-moderate/20',
-    hex: '#ca8a04',
-  },
-  minor: {
-    bg: 'bg-minor/10',
-    text: 'text-minor',
-    border: 'border-minor/20',
-    hex: '#2563eb',
-  },
+  critical: { tone: 'tone-urgent', dot: 'bg-dot-error', bar: 'bg-dot-error' },
+  serious: { tone: 'tone-urgent', dot: 'bg-cat-orange', bar: 'bg-cat-orange' },
+  moderate: { tone: 'tone-neutral', dot: 'bg-dot-warn', bar: 'bg-dot-warn' },
+  minor: { tone: 'tone-info', dot: 'bg-cat-blue', bar: 'bg-cat-blue' },
 } as const;
 
 export const REGION_ICONS = {
@@ -62,11 +42,11 @@ export const WCAG_LEVELS = [
 ] as const;
 
 export const STATUS_META = {
-  fail: { symbol: '✕', label: 'Fails', long: 'Failures found', text: 'text-status-fail', bg: 'bg-status-fail', soft: 'bg-status-fail/15', ring: 'ring-status-fail/50' },
-  review: { symbol: '!', label: 'Needs review', long: 'Flagged for review', text: 'text-status-review', bg: 'bg-status-review', soft: 'bg-status-review/15', ring: 'ring-status-review/50' },
-  pass: { symbol: '✓', label: 'No automated failures', long: 'Passed automated checks', text: 'text-status-pass', bg: 'bg-status-pass', soft: 'bg-status-pass/15', ring: 'ring-status-pass/50' },
-  manual: { symbol: '•', label: 'Manual test', long: 'Needs a person', text: 'text-status-manual', bg: 'bg-status-manual', soft: 'bg-status-manual/15', ring: 'ring-status-manual/50' },
-  na: { symbol: '–', label: 'Not applicable', long: 'Not applicable', text: 'text-status-na', bg: 'bg-status-na', soft: 'bg-status-na/15', ring: 'ring-status-na/50' },
+  fail: { symbol: '✕', label: 'Fails', long: 'Failures found', tone: 'tone-urgent', dot: 'bg-dot-error' },
+  review: { symbol: '!', label: 'Needs review', long: 'Flagged for review', tone: 'tone-violet', dot: 'bg-dot-warn' },
+  pass: { symbol: '✓', label: 'No automated failures', long: 'Passed automated checks', tone: 'tone-success', dot: 'bg-dot-ok' },
+  manual: { symbol: '•', label: 'Manual test', long: 'Needs a person', tone: 'tone-info', dot: 'bg-cat-blue' },
+  na: { symbol: '–', label: 'Not applicable', long: 'Not applicable', tone: 'tone-neutral', dot: 'bg-dot-off' },
 } as const;
 
 export const DEFAULT_SCAN_CONFIG = {

@@ -25,7 +25,7 @@ It will never tell you "100% compliant", because no tool can. It tells you what 
 Would love feedback, especially from people who write VPATs.
 
 ## Gallery (1270 x 760)
-1. Hero: landing page with the animated criteria grid and the scan form (dark)
+1. Hero: landing page with the scan form and the "86 criteria" accent tile (warm tile-board style)
 2. Conformance overview: verdict, status ring, counts, checks that ran
 3. Criteria grid by principle with a failing criterion open (evidence + how to test)
 4. Pages & keyboard tab: Tab order with missing focus indicators in red, reading-order preview
