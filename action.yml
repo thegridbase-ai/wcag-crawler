@@ -1,4 +1,4 @@
-name: 'WCAG Accessibility Scanner'
+name: 'AccessPulse WCAG Accessibility Checker'
 description: 'Crawl a site and test it against WCAG 2.0, 2.1 or 2.2 (A, AA, AAA): axe-core plus keyboard, reflow and focus tests, deduplication and a criterion-by-criterion report'
 branding:
   icon: 'eye'
@@ -41,7 +41,7 @@ inputs:
     required: false
     default: 'false'
   api-url:
-    description: 'WCAG Crawler API endpoint URL'
+    description: 'AccessPulse API endpoint URL (defaults to the hosted scanner)'
     required: false
     default: 'https://wcag-crawler-server.onrender.com'
 
