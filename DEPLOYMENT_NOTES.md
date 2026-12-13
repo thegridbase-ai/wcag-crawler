@@ -30,7 +30,7 @@
 1. Go to [Render.com](https://render.com)
 2. Sign in with GitHub
 3. Click "New" → "Blueprint"
-4. Connect `cankilic-gh/wcag-crawler` repository
+4. Connect `thegridbase-ai/wcag-crawler` repository
 5. Render will auto-detect `render.yaml`
 6. Click "Apply" to deploy
 7. Wait for deployment (may take 10-15 minutes with Playwright)

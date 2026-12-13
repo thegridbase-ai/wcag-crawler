@@ -101,7 +101,7 @@ If you're curious about building full products with AI, WCAG Crawler is a good c
 **Self-host:**
 
 ```bash
-git clone https://github.com/cankilic-gh/wcag-crawler.git
+git clone https://github.com/thegridbase-ai/wcag-crawler.git
 cd wcag-crawler
 pnpm install && pnpm db:migrate && pnpm dev
 ```
@@ -109,7 +109,7 @@ pnpm install && pnpm db:migrate && pnpm dev
 **GitHub Action:**
 
 ```yaml
-- uses: cankilic-gh/wcag-crawler@main
+- uses: thegridbase-ai/wcag-crawler@main
   with:
     url: 'https://your-site.com'
     threshold: 70
@@ -142,7 +142,7 @@ Go scan your site. Takes 2 minutes. You might be surprised.
 
 **[wcag.thegridbase.com](https://wcag.thegridbase.com)**
 
-The project is on [GitHub](https://github.com/cankilic-gh/wcag-crawler) -- MIT licensed, contributions welcome.
+The project is on [GitHub](https://github.com/thegridbase-ai/wcag-crawler) -- MIT licensed, contributions welcome.
 
 ---
 
