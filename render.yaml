@@ -12,7 +12,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: CLIENT_URL
-        value: https://wcag.thegridbase.com
+        value: https://accesspulse.thegridbase.com,https://wcag.thegridbase.com
       - key: PORT
         value: 3001
       # Render Free has 512 MB RAM; keep Playwright + axe-core within that limit.

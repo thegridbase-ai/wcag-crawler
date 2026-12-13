@@ -103,15 +103,7 @@ export function IssueCard({ issue, showAffectedPages = false }: IssueCardProps) 
 
   return (
     <div
-      className={`rounded-xl bg-surface border border-border border-l-4 overflow-hidden ${
-        issue.impact === 'critical'
-          ? 'border-l-critical'
-          : issue.impact === 'serious'
-          ? 'border-l-serious'
-          : issue.impact === 'moderate'
-          ? 'border-l-moderate'
-          : 'border-l-minor'
-      }`}
+      className="overflow-hidden rounded-row bg-soft"
     >
       {/* Header */}
       <div className="p-4">
@@ -123,18 +115,18 @@ export function IssueCard({ issue, showAffectedPages = false }: IssueCardProps) 
                   href={issue.helpUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-heading font-semibold text-foreground hover:text-accent transition-colors underline decoration-border hover:decoration-accent"
+                  className="row-title text-ink hover:text-link transition-colors underline decoration-control hover:decoration-ink"
                 >
                   {issue.ruleId}
                 </a>
               ) : (
-                <span className="font-heading font-semibold text-foreground">
+                <span className="row-title text-ink">
                   {issue.ruleId}
                 </span>
               )}
               <SeverityBadge severity={issue.impact} />
               {showAffectedPages && issue.affectedPages && (
-                <span className="text-xs px-2 py-0.5 rounded-full bg-accent/10 text-accent font-medium">
+                <span className="tag tone-violet">
                   {issue.affectedPages} pages
                 </span>
               )}
@@ -149,7 +141,7 @@ export function IssueCard({ issue, showAffectedPages = false }: IssueCardProps) 
                   {issue.wcagCriteria.map((criterion) => (
                     <span
                       key={criterion}
-                      className="text-xs px-1.5 py-0.5 rounded bg-muted text-foreground font-medium"
+                      className="tag tone-neutral"
                     >
                       {criterion}
                     </span>
@@ -163,19 +155,19 @@ export function IssueCard({ issue, showAffectedPages = false }: IssueCardProps) 
                   {(issue.allTargets && issue.allTargets.length > 1) ? (
                     <>
                       {issue.allTargets.map((t, i) => (
-                        <code key={i} className="font-code text-xs text-accent bg-accent/10 px-1.5 py-0.5 rounded">
+                        <code key={i} className="font-code text-meta text-tone-violet-fg bg-tone-violet px-2 py-0.5 rounded-full wrap-anywhere">
                           {t}
                         </code>
                       ))}
                     </>
                   ) : (
                     <div className="flex items-center gap-1.5 group">
-                      <code className="font-code text-xs text-accent bg-accent/10 px-1.5 py-0.5 rounded">
+                      <code className="font-code text-meta text-tone-violet-fg bg-tone-violet px-2 py-0.5 rounded-full wrap-anywhere">
                         {issue.target}
                       </code>
                       <button
                         onClick={copySelector}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-muted rounded"
+                        className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-hover rounded-full"
                         title="Copy selector"
                       >
                         {copied ? (
@@ -192,7 +184,7 @@ export function IssueCard({ issue, showAffectedPages = false }: IssueCardProps) 
 
             {/* Affected pages shown inline */}
             {showAffectedPages && issue.affectedPageUrls && issue.affectedPageUrls.length > 0 && (
-              <div className="mt-3 pt-3 border-t border-border/50">
+              <div className="mt-3 pt-3 border-t border-hairline">
                 <button
                   onClick={() => setShowPages(!showPages)}
                   className="flex items-center gap-2 text-xs text-foreground-muted hover:text-foreground transition-colors"
@@ -221,7 +213,7 @@ export function IssueCard({ issue, showAffectedPages = false }: IssueCardProps) 
                           href={url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs text-foreground-muted hover:text-foreground hover:bg-muted/50 transition-colors group break-all"
+                          className="flex items-center gap-2 px-2 py-1.5 rounded-compact text-xs text-foreground-muted hover:text-foreground hover:bg-hover transition-colors group break-all"
                         >
                           <span className="flex-1">{displayPath}</span>
                           <ExternalLink className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
@@ -240,7 +232,7 @@ export function IssueCard({ issue, showAffectedPages = false }: IssueCardProps) 
                 href={issue.helpUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-2 rounded-lg hover:bg-muted transition-colors"
+                className="btn-icon"
                 title="Learn more on Deque University"
               >
                 <ExternalLink className="w-4 h-4 text-foreground-muted" />
@@ -248,7 +240,7 @@ export function IssueCard({ issue, showAffectedPages = false }: IssueCardProps) 
             )}
             <button
               onClick={() => setExpanded(!expanded)}
-              className="p-2 rounded-lg hover:bg-muted transition-colors"
+              className="btn-icon"
               title={expanded ? 'Hide details' : 'Show details'}
             >
               {expanded ? (
@@ -269,16 +261,16 @@ export function IssueCard({ issue, showAffectedPages = false }: IssueCardProps) 
           : { beforeDiff: [], afterDiff: [] };
 
         return (
-          <div className="border-t border-border">
+          <div className="border-t border-hairline">
             {/* Problem & Solution */}
             {fixSuggestion && (
-              <div className="p-4 bg-muted/50">
+              <div className="p-4 bg-tile">
                 <div className="mb-4">
-                  <span className="text-xs font-semibold text-critical uppercase tracking-wide">Problem</span>
+                  <span className="caps !text-ink">Problem</span>
                   <p className="text-sm text-foreground mt-1">{fixSuggestion.problem}</p>
                 </div>
                 <div>
-                  <span className="text-xs font-semibold text-success uppercase tracking-wide">Solution</span>
+                  <span className="caps !text-ink">Solution</span>
                   <p className="text-sm text-foreground mt-1">{fixSuggestion.solution}</p>
                 </div>
               </div>
@@ -286,10 +278,10 @@ export function IssueCard({ issue, showAffectedPages = false }: IssueCardProps) 
 
             {/* Your Code */}
             {issue.htmlSnippet && (
-              <div className="p-4 border-t border-border">
+              <div className="p-4 border-t border-hairline">
                 <div className="flex items-center gap-2 mb-3">
                   <Code2 className="w-4 h-4 text-foreground-muted" />
-                  <span className="text-xs font-medium text-foreground-muted uppercase tracking-wide">
+                  <span className="caps !text-ink">
                     Your Code
                   </span>
                 </div>
@@ -299,13 +291,13 @@ export function IssueCard({ issue, showAffectedPages = false }: IssueCardProps) 
 
             {/* Before / After Examples */}
             {fixSuggestion && (
-              <div className="border-t border-border">
-                <div className="grid grid-cols-2 divide-x divide-border">
+              <div className="border-t border-hairline">
+                <div className="grid md:grid-cols-2 md:divide-x divide-hairline">
                   {/* Before */}
                   <div className="p-4">
                     <div className="flex items-center gap-2 mb-3">
                       <span className="w-2 h-2 rounded-full bg-critical"></span>
-                      <span className="text-xs font-semibold text-critical uppercase tracking-wide">
+                      <span className="caps !text-ink">
                         Before (Wrong)
                       </span>
                     </div>
@@ -320,7 +312,7 @@ export function IssueCard({ issue, showAffectedPages = false }: IssueCardProps) 
                   <div className="p-4">
                     <div className="flex items-center gap-2 mb-3">
                       <span className="w-2 h-2 rounded-full bg-success"></span>
-                      <span className="text-xs font-semibold text-success uppercase tracking-wide">
+                      <span className="caps !text-ink">
                         After (Correct)
                       </span>
                     </div>
@@ -339,20 +331,20 @@ export function IssueCard({ issue, showAffectedPages = false }: IssueCardProps) 
               const problem = extractProblem(issue.htmlSnippet || '', issue.ruleId, issue.failureSummary || '');
 
               return (
-                <div className="border-t border-border">
+                <div className="border-t border-hairline">
                   {/* Two column layout: Issue / Solution */}
-                  <div className="grid grid-cols-2 divide-x divide-border">
+                  <div className="grid md:grid-cols-2 md:divide-x divide-hairline">
                     {/* Issue Column */}
                     <div className="p-4">
                       <div className="flex items-center gap-2 mb-3">
                         <AlertCircle className="w-4 h-4 text-critical" />
-                        <span className="text-xs font-semibold text-critical uppercase tracking-wide">
+                        <span className="caps !text-ink">
                           Issue Found
                         </span>
                       </div>
                       {problem.attribute && problem.currentValue !== null ? (
                         <div className="space-y-3">
-                          <div className="p-3 rounded-lg bg-critical/5 border border-critical/20">
+                          <div className="p-3 rounded-compact bg-tone-urgent">
                             <p className="text-xs text-foreground-muted mb-1">Problematic attribute:</p>
                             <code className="text-sm font-code text-critical">
                               {problem.attribute}="{problem.currentValue}"
@@ -373,13 +365,13 @@ export function IssueCard({ issue, showAffectedPages = false }: IssueCardProps) 
                     <div className="p-4">
                       <div className="flex items-center gap-2 mb-3">
                         <Lightbulb className="w-4 h-4 text-success" />
-                        <span className="text-xs font-semibold text-success uppercase tracking-wide">
+                        <span className="caps !text-ink">
                           How to Fix
                         </span>
                       </div>
                       <div className="space-y-3">
                         {problem.attribute && problem.suggestion && (
-                          <div className="p-3 rounded-lg bg-success/5 border border-success/20">
+                          <div className="p-3 rounded-compact bg-tone-success">
                             <p className="text-xs text-foreground-muted mb-1">Valid values for <code className="font-code">{problem.attribute}</code>:</p>
                             <code className="text-sm font-code text-success">
                               {problem.suggestion}
@@ -388,15 +380,15 @@ export function IssueCard({ issue, showAffectedPages = false }: IssueCardProps) 
                         )}
                         <ul className="space-y-2">
                           <li className="flex items-start gap-2 text-sm text-foreground">
-                            <span className="w-5 h-5 rounded-full bg-success/10 text-success text-xs flex items-center justify-center flex-shrink-0 mt-0.5">1</span>
+                            <span className="w-5 h-5 rounded-full bg-tone-success text-tone-success-fg text-xs flex items-center justify-center flex-shrink-0 mt-0.5">1</span>
                             <span>Identify the element with the issue</span>
                           </li>
                           <li className="flex items-start gap-2 text-sm text-foreground">
-                            <span className="w-5 h-5 rounded-full bg-success/10 text-success text-xs flex items-center justify-center flex-shrink-0 mt-0.5">2</span>
+                            <span className="w-5 h-5 rounded-full bg-tone-success text-tone-success-fg text-xs flex items-center justify-center flex-shrink-0 mt-0.5">2</span>
                             <span>{problem.attribute ? `Update the ${problem.attribute} attribute` : 'Apply the suggested fix'}</span>
                           </li>
                           <li className="flex items-start gap-2 text-sm text-foreground">
-                            <span className="w-5 h-5 rounded-full bg-success/10 text-success text-xs flex items-center justify-center flex-shrink-0 mt-0.5">3</span>
+                            <span className="w-5 h-5 rounded-full bg-tone-success text-tone-success-fg text-xs flex items-center justify-center flex-shrink-0 mt-0.5">3</span>
                             <span>Test with a screen reader or accessibility tool</span>
                           </li>
                         </ul>

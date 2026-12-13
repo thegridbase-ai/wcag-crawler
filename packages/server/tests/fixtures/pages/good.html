@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><head><title>Good page</title><style>
+html{scroll-padding-top:80px}
+body{margin:0;font-family:sans-serif;background:#fff;color:#111}
+header{position:sticky;top:0;background:#0b1b33;color:#fff;padding:12px;height:40px}
+header a{color:#fff}
+.skip{position:absolute;left:-9999px}
+.skip:focus{left:8px;top:8px;background:#fff;color:#000;padding:8px;z-index:10}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
+input{border:1px solid #6b6b6b;padding:6px}
+.card{background:#f3f4f6;padding:16px;max-width:100%}
+img{max-width:100%}
+.btn{background:#1d4ed8;color:#fff;border:0;padding:10px 16px;border-radius:6px}
+.btn:focus{box-shadow:0 0 0 3px #93c5fd}
+</style></head><body>
+<a class="skip" href="#main">Skip to main content</a>
+<header><nav aria-label="Main"><a href="/">Home</a> <a href="/about">About</a> <a href="/help">Help</a></nav></header>
+<main id="main" tabindex="-1">
+<h1>Welcome</h1>
+<div class="card"><p>Paragraph text that wraps nicely on narrow screens without trouble at all.</p></div>
+<form><label for="e">Email</label> <input id="e" type="email" autocomplete="email">
+<label for="n">Full name</label> <input id="n" autocomplete="name">
+<button class="btn" type="button">Send</button></form>
+<div style="height:900px"></div>
+<a href="/end">End link</a>
+<table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table>
+</main>
+<footer><a href="/contact">Contact us</a></footer>
+</body></html>

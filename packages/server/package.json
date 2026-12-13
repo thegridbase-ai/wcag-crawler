@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@axe-core/playwright": "^4.8.4",
+    "@guidepup/virtual-screen-reader": "^0.33.0",
     "better-sqlite3": "^12.6.2",
     "cors": "^2.8.5",
     "express": "^4.18.2",

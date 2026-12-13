@@ -65,9 +65,9 @@ export function RailwayUsage() {
 
   // Determine status color based on remaining credits
   const getStatusColor = () => {
-    if (remainingPercent <= 10) return 'text-critical bg-critical/10';
-    if (remainingPercent <= 30) return 'text-serious bg-serious/10';
-    return 'text-success bg-success/10';
+    if (remainingPercent <= 10) return 'tone-urgent';
+    if (remainingPercent <= 30) return 'tone-neutral';
+    return 'tone-success';
   };
 
   const getBarColor = () => {
@@ -78,15 +78,15 @@ export function RailwayUsage() {
 
   return (
     <div className="fixed bottom-4 right-4 z-50">
-      <div className="bg-surface border border-border rounded-xl shadow-elevated p-3 min-w-[220px]">
+      <div className="tile !p-3 border border-hairline shadow-[0_30px_80px_rgba(0,0,0,0.35)] p-3 min-w-[220px]">
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
             <Train className="w-4 h-4 text-foreground-muted" />
-            <span className="text-xs font-medium text-foreground-muted uppercase tracking-wide">
+            <span className="caps !text-ink">
               Railway
             </span>
           </div>
-          <span className="text-[10px] text-foreground-muted/60 uppercase">
+          <span className="text-[10px] text-foreground-muted uppercase">
             {usage.isTrialing ? 'TRIAL' : usage.plan}
           </span>
         </div>

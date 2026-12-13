@@ -26,7 +26,7 @@ export function PagesList({ pages }: PagesListProps) {
   const skippedPages = pages.filter(p => p.status === 'skipped');
 
   return (
-    <div className="card mb-6">
+    <div className="card">
       <button
         onClick={() => setExpanded(!expanded)}
         className="w-full flex items-center justify-between text-left"
@@ -70,7 +70,7 @@ export function PagesList({ pages }: PagesListProps) {
           {pages.map((page) => (
             <div
               key={page.id}
-              className="flex items-center justify-between py-2 px-3 rounded-lg hover:bg-muted/50 transition-colors text-sm"
+              className="flex items-center justify-between py-2 px-3 rounded-compact hover:bg-hover transition-colors text-sm"
             >
               <div className="flex items-center gap-2 min-w-0 flex-1">
                 {page.status === 'error' ? (
@@ -100,7 +100,7 @@ export function PagesList({ pages }: PagesListProps) {
                   href={page.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-foreground-muted/40 hover:text-foreground-muted transition-colors"
+                  className="text-foreground-muted hover:text-foreground-muted transition-colors"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>

@@ -5,6 +5,7 @@ import { reportService } from '../services/report.service.js';
 import { logger } from '../utils/logger.js';
 import { getPrincipal } from '../auth/middleware.js';
 import { isScanAccessible } from '../auth/scan-access.js';
+import { generateVpatHtml } from '../services/vpat-export.js';
 
 export function createReportRoutes(): Router {
   const router = Router();
@@ -77,10 +78,18 @@ export function createReportRoutes(): Router {
         return;
       }
 
-      const html = generateExportHtml(report);
-      const format = req.query.format || 'html';
+      const format = String(req.query.format || 'html');
+      if (format === 'json') {
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Content-Disposition', `attachment; filename="accesspulse-${scan.id}.json"`);
+        res.send(JSON.stringify(report, null, 2));
+        return;
+      }
+      const vpat = format === 'vpat' || format === 'vpat-pdf';
+      const html = vpat ? generateVpatHtml(report) : generateExportHtml(report);
+      const filename = vpat ? `acr-draft-${scan.id}` : `a11y-report-${scan.id}`;
 
-      if (format === 'pdf') {
+      if (format === 'pdf' || format === 'vpat-pdf') {
         const browser = await chromium.launch({ args: ['--no-sandbox', '--disable-setuid-sandbox'] });
         try {
           const page = await browser.newPage();
@@ -91,14 +100,14 @@ export function createReportRoutes(): Router {
             margin: { top: '1cm', right: '1cm', bottom: '1cm', left: '1cm' },
           });
           res.setHeader('Content-Type', 'application/pdf');
-          res.setHeader('Content-Disposition', `attachment; filename="a11y-report-${scan.id}.pdf"`);
+          res.setHeader('Content-Disposition', `attachment; filename="${filename}.pdf"`);
           res.send(pdf);
         } finally {
           await browser.close();
         }
       } else {
         res.setHeader('Content-Type', 'text/html');
-        res.setHeader('Content-Disposition', `attachment; filename="a11y-report-${scan.id}.html"`);
+        res.setHeader('Content-Disposition', `attachment; filename="${filename}.html"`);
         res.send(html);
       }
     } catch (error) {

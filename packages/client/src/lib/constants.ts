@@ -1,28 +1,8 @@
 export const SEVERITY_COLORS = {
-  critical: {
-    bg: 'bg-critical/10',
-    text: 'text-critical',
-    border: 'border-critical/20',
-    hex: '#dc2626',
-  },
-  serious: {
-    bg: 'bg-serious/10',
-    text: 'text-serious',
-    border: 'border-serious/20',
-    hex: '#ea580c',
-  },
-  moderate: {
-    bg: 'bg-moderate/10',
-    text: 'text-moderate',
-    border: 'border-moderate/20',
-    hex: '#ca8a04',
-  },
-  minor: {
-    bg: 'bg-minor/10',
-    text: 'text-minor',
-    border: 'border-minor/20',
-    hex: '#2563eb',
-  },
+  critical: { tone: 'tone-urgent', dot: 'bg-dot-error', bar: 'bg-dot-error' },
+  serious: { tone: 'tone-urgent', dot: 'bg-cat-orange', bar: 'bg-cat-orange' },
+  moderate: { tone: 'tone-neutral', dot: 'bg-dot-warn', bar: 'bg-dot-warn' },
+  minor: { tone: 'tone-info', dot: 'bg-cat-blue', bar: 'bg-cat-blue' },
 } as const;
 
 export const REGION_ICONS = {
@@ -50,17 +30,24 @@ export const VIEWPORT_PRESETS = [
 ] as const;
 
 export const WCAG_VERSIONS = [
-  {
-    value: '2.1' as const,
-    label: 'WCAG 2.1',
-    description: 'Stable industry baseline (AA). Covers all 2.0 + 2.1 success criteria.',
-  },
-  {
-    value: '2.2' as const,
-    label: 'WCAG 2.2',
-    description: 'Latest standard (AA). Adds 9 new criteria: target size, focus visibility, dragging, accessible auth, consistent help, redundant entry.',
-  },
+  { value: '2.0' as const, label: '2.0', description: 'Original 2008 standard, still referenced by Section 508.' },
+  { value: '2.1' as const, label: '2.1', description: 'Adds mobile, low-vision and cognitive criteria. Required by the ADA Title II rule.' },
+  { value: '2.2' as const, label: '2.2', description: 'Latest (2023). Adds focus not obscured, target size, dragging, accessible authentication.' },
 ] as const;
+
+export const WCAG_LEVELS = [
+  { value: 'A' as const, label: 'A', description: 'Minimum level.' },
+  { value: 'AA' as const, label: 'AA', description: 'The level laws and contracts usually require.' },
+  { value: 'AAA' as const, label: 'AAA', description: 'Strictest; most AAA criteria need manual testing.' },
+] as const;
+
+export const STATUS_META = {
+  fail: { symbol: '✕', label: 'Fails', long: 'Failures found', tone: 'tone-urgent', dot: 'bg-dot-error' },
+  review: { symbol: '!', label: 'Needs review', long: 'Flagged for review', tone: 'tone-violet', dot: 'bg-dot-warn' },
+  pass: { symbol: '✓', label: 'No automated failures', long: 'Passed automated checks', tone: 'tone-success', dot: 'bg-dot-ok' },
+  manual: { symbol: '•', label: 'Manual test', long: 'Needs a person', tone: 'tone-info', dot: 'bg-cat-blue' },
+  na: { symbol: '–', label: 'Not applicable', long: 'Not applicable', tone: 'tone-neutral', dot: 'bg-dot-off' },
+} as const;
 
 export const DEFAULT_SCAN_CONFIG = {
   maxPages: 10,
@@ -73,4 +60,6 @@ export const DEFAULT_SCAN_CONFIG = {
   viewport: { width: 1280, height: 720 },
   authentication: null,
   wcagVersion: '2.1' as const,
+  wcagLevel: 'AA' as const,
+  deepChecks: true,
 };

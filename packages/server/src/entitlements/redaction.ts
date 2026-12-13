@@ -56,8 +56,10 @@ function isValidScanConfig(value: unknown): value is ScanConfig {
     || !hasOnlyKeys(value, [
       'maxPages', 'maxDepth', 'concurrency', 'delay', 'excludePatterns',
       'waitForSelector', 'respectRobotsTxt', 'viewport', 'authentication',
-      'wcagVersion', 'entitlementTier',
+      'wcagVersion', 'wcagLevel', 'deepChecks', 'entitlementTier',
     ])) return false;
+  if (value.wcagLevel !== undefined && value.wcagLevel !== 'A' && value.wcagLevel !== 'AA' && value.wcagLevel !== 'AAA') return false;
+  if (value.deepChecks !== undefined && typeof value.deepChecks !== 'boolean') return false;
   if (!isPlainRecord(value.viewport)
     || !hasOnlyKeys(value.viewport, ['width', 'height'])
     || !isFiniteNumber(value.viewport.width)
@@ -77,7 +79,7 @@ function isValidScanConfig(value: unknown): value is ScanConfig {
     && isFiniteNumber(value.delay)
     && (value.waitForSelector === null || typeof value.waitForSelector === 'string')
     && typeof value.respectRobotsTxt === 'boolean'
-    && (value.wcagVersion === '2.1' || value.wcagVersion === '2.2');
+    && (value.wcagVersion === '2.0' || value.wcagVersion === '2.1' || value.wcagVersion === '2.2');
 }
 
 /** Return true when a URL embeds credentials in its authority component. */
@@ -150,6 +152,8 @@ export function redactScanConfig(config: unknown): ScanConfig {
     },
     wcagVersion: config.wcagVersion,
   };
+  if (config.wcagLevel !== undefined) redacted.wcagLevel = config.wcagLevel;
+  if (config.deepChecks !== undefined) redacted.deepChecks = config.deepChecks;
   if (config.entitlementTier !== undefined) redacted.entitlementTier = config.entitlementTier;
   return redacted;
 }

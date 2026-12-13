@@ -10,6 +10,10 @@ const MAX_PAGES = parseInt(process.env.INPUT_MAX_PAGES || '50', 10);
 const MAX_DEPTH = parseInt(process.env.INPUT_MAX_DEPTH || '3', 10);
 const THRESHOLD = parseInt(process.env.INPUT_THRESHOLD || '0', 10);
 const FAIL_ON_CRITICAL = (process.env.INPUT_FAIL_ON_CRITICAL || 'false').toLowerCase() === 'true';
+const WCAG_VERSION = ['2.0', '2.1', '2.2'].includes(process.env.INPUT_WCAG_VERSION) ? process.env.INPUT_WCAG_VERSION : '2.1';
+const WCAG_LEVEL = ['A', 'AA', 'AAA'].includes((process.env.INPUT_WCAG_LEVEL || '').toUpperCase()) ? process.env.INPUT_WCAG_LEVEL.toUpperCase() : 'AA';
+const DEEP_CHECKS = (process.env.INPUT_DEEP_CHECKS || 'true').toLowerCase() !== 'false';
+const FAIL_ON_CRITERIA = (process.env.INPUT_FAIL_ON_CRITERIA || 'false').toLowerCase() === 'true';
 
 // Polling configuration
 const POLL_INTERVAL_MS = 5000;
@@ -183,6 +187,9 @@ async function main() {
           delay: 500,
           respectRobotsTxt: true,
           viewport: { width: 1280, height: 720 },
+          wcagVersion: WCAG_VERSION,
+          wcagLevel: WCAG_LEVEL,
+          deepChecks: DEEP_CHECKS,
         },
       }),
     });
@@ -324,7 +331,15 @@ async function main() {
 
   const passedThreshold = score >= THRESHOLD;
   const passedCritical = !FAIL_ON_CRITICAL || summary.bySeverity.critical === 0;
-  const passed = passedThreshold && passedCritical;
+  const conformance = report.conformance || null;
+  const failingCriteria = conformance ? conformance.criteria.filter(c => c.status === 'fail') : [];
+  const passedCriteria = !FAIL_ON_CRITERIA || failingCriteria.length === 0;
+  if (conformance) {
+    setOutput('failing-criteria', failingCriteria.map(c => c.id).join(','));
+    setOutput('manual-criteria', conformance.counts.manual + conformance.counts.review);
+  }
+  const conformanceSection = conformance ? buildConformanceSection(conformance) : '';
+  const passed = passedThreshold && passedCritical && passedCriteria;
 
   const statusBadge = passed
     ? `![Pass](https://img.shields.io/badge/a11y-PASS-brightgreen)`
@@ -353,6 +368,8 @@ ${statusBadge} ${scoreBadge}
 | Serious | ${summary.bySeverity.serious} | ${summary.ruleCountBySeverity.serious} |
 | Moderate | ${summary.bySeverity.moderate} | ${summary.ruleCountBySeverity.moderate} |
 | Minor | ${summary.bySeverity.minor} | ${summary.ruleCountBySeverity.minor} |
+
+${conformanceSection}
 
 ${severityBar}
 
@@ -389,6 +406,11 @@ ${passed ? 'Scan **passed** all checks.' : buildFailureReason(passedThreshold, p
         title: 'Critical A11y Issues Found',
       });
     }
+    if (!passedCriteria) {
+      annotation('error', `${failingCriteria.length} WCAG success criteria fail automated checks: ${failingCriteria.map(c => c.id).join(', ')}`, {
+        title: 'WCAG Criteria Failing',
+      });
+    }
     console.log('');
     console.log('===========================================');
     console.log('  SCAN FAILED');
@@ -404,6 +426,24 @@ ${passed ? 'Scan **passed** all checks.' : buildFailureReason(passedThreshold, p
 }
 
 // Markdown builders
+
+function buildConformanceSection(conformance) {
+  const safe = text => escapeMarkdown(String(text)).replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const icon = { fail: '❌', review: '⚠️', pass: '✅', manual: '🧑', na: '➖' };
+  const rows = conformance.criteria
+    .filter(c => c.status === 'fail' || c.status === 'review')
+    .map(c => `| ${icon[c.status]} ${c.id} ${safe(c.name)} | ${c.level} | ${c.status === 'fail' ? c.failures.map(f => `${safe(f.help)} (${f.instances})`).join('; ') : safe(c.reviews.map(r => r.message).join(' ')).slice(0, 160)} |`);
+  return `### Conformance: ${conformance.target.label}
+
+${escapeMarkdown(conformance.verdictText)}
+
+| Fails | Needs review | No automated failures | Manual | N/A |
+|---|---|---|---|---|
+| ${conformance.counts.fail} | ${conformance.counts.review} | ${conformance.counts.pass} | ${conformance.counts.manual} | ${conformance.counts.na} |
+
+${rows.length ? `| Criterion | Level | Findings |\n|---|---|---|\n${rows.join('\n')}` : ''}
+`;
+}
 
 function buildSeverityBar(bySeverity, total) {
   if (total === 0) return '';
@@ -530,6 +570,10 @@ Environment Variables:
   INPUT_MAX_DEPTH     Max crawl depth (default: 3)
   INPUT_THRESHOLD     Minimum score to pass, 0-100 (default: 0)
   INPUT_FAIL_ON_CRITICAL  Fail if critical issues found (default: false)
+  INPUT_WCAG_VERSION  WCAG version: 2.0, 2.1 or 2.2 (default: 2.1)
+  INPUT_WCAG_LEVEL    Conformance level: A, AA or AAA (default: AA)
+  INPUT_DEEP_CHECKS   Keyboard, reflow, focus and text-spacing tests (default: true)
+  INPUT_FAIL_ON_CRITERIA  Fail if any WCAG criterion fails automated checks (default: false)
   INPUT_API_URL       WCAG Crawler API URL (default: https://wcag-crawler-server.onrender.com)
 
   GITHUB_ACTIONS      Set automatically in GitHub Actions

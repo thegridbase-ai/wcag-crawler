@@ -10,14 +10,14 @@ export function ProgressBar({ value, max = 100, className = '', showLabel = true
 
   return (
     <div className={`relative ${className}`}>
-      <div className="h-2 bg-background rounded-full overflow-hidden">
+      <div className="h-[14px] overflow-hidden rounded-full bg-soft">
         <div
-          className="h-full bg-primary rounded-full transition-all duration-500 ease-out"
+          className="h-full rounded-full bg-ink"
           style={{ width: `${percentage}%` }}
         />
       </div>
       {showLabel && (
-        <span className="absolute right-0 -top-6 text-sm text-foreground-muted font-mono">
+        <span className="absolute right-0 -top-6 text-meta font-semibold text-foreground-muted">
           {percentage}%
         </span>
       )}

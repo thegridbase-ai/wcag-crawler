@@ -3,6 +3,8 @@ import type { AuthStateResponse, Scan, ScanConfig, ScanCreateResponse, FullRepor
 import { accessHeadersForScan } from './access-headers';
 import { expireStoredIdentity } from './auth-expiry';
 
+export type ExportFormat = 'html' | 'pdf' | 'vpat' | 'vpat-pdf' | 'json';
+
 export const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://wcag-crawler-server.onrender.com';
 
 const api = axios.create({
@@ -98,7 +100,7 @@ export const reportApi = {
     return response.data;
   },
 
-  downloadExport: async (scanId: string, format: 'html' | 'pdf' = 'html') => {
+  downloadExport: async (scanId: string, format: ExportFormat = 'html') => {
     const response = await api.get<Blob>(`/reports/${scanId}/export?format=${format}`, {
       headers: accessHeadersForScan(scanId), responseType: 'blob',
     });

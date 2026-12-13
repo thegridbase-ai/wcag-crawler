@@ -5,15 +5,11 @@ interface SeverityBadgeProps {
   size?: 'sm' | 'md';
 }
 
-export function SeverityBadge({ severity, size = 'sm' }: SeverityBadgeProps) {
+export function SeverityBadge({ severity }: SeverityBadgeProps) {
   const colors = SEVERITY_COLORS[severity];
-
   return (
-    <span
-      className={`badge ${colors.bg} ${colors.text} border ${colors.border} ${
-        size === 'md' ? 'px-3 py-1 text-sm' : ''
-      }`}
-    >
+    <span className={`tag ${colors.tone}`}>
+      <span className={`dot ${colors.dot}`} aria-hidden="true" />
       {severity}
     </span>
   );

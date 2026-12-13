@@ -91,7 +91,7 @@ export function CrawlProgress({ scanId }: CrawlProgressProps) {
       case 'error':
         return <XCircle className="w-4 h-4 text-critical" />;
       case 'scanning':
-        return <Loader2 className="w-4 h-4 text-primary animate-spin" />;
+        return <Loader2 className="w-4 h-4 text-primary spin" />;
       case 'skipped':
         return <MinusCircle className="w-4 h-4 text-foreground-muted" />;
       default:
@@ -117,11 +117,11 @@ export function CrawlProgress({ scanId }: CrawlProgressProps) {
   };
 
   return (
-    <div className="grid grid-cols-2 gap-6">
+    <div className="tiles">
       {/* Left: Page list */}
-      <div className="card h-[500px] overflow-hidden flex flex-col">
+      <div className="card flex h-[500px] min-w-0 flex-[1_1_420px] flex-col overflow-hidden">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="font-heading font-medium">Discovered Pages</h3>
+          <h3 className="font-heading text-display-label">Discovered Pages</h3>
           <span className="text-sm text-foreground-muted">{totalCount} pages</span>
         </div>
 
@@ -129,7 +129,7 @@ export function CrawlProgress({ scanId }: CrawlProgressProps) {
           {discoveredPages.map((page) => (
             <div
               key={page.url}
-              className="flex items-center gap-3 p-2 rounded-lg hover:bg-background/50 transition-colors"
+              className="flex items-center gap-3 p-2 rounded-compact hover:bg-hover transition-colors"
             >
               {getStatusIcon(page.status)}
               <div className="flex-1 min-w-0">
@@ -139,7 +139,7 @@ export function CrawlProgress({ scanId }: CrawlProgressProps) {
                 <p className="text-xs text-foreground-muted truncate">{page.url}</p>
               </div>
               {page.status === 'complete' && page.issueCount > 0 && (
-                <span className="text-xs px-2 py-0.5 rounded bg-critical/20 text-critical">
+                <span className="text-xs px-2 py-0.5 rounded-full tone-urgent">
                   {page.issueCount}
                 </span>
               )}
@@ -155,21 +155,19 @@ export function CrawlProgress({ scanId }: CrawlProgressProps) {
       </div>
 
       {/* Right: Stats */}
-      <div className="space-y-6">
+      <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-4">
         {status === 'failed' && (
-          <div className="flex items-start gap-3 px-4 py-3 rounded-xl border bg-critical/5 border-critical/20 text-critical text-sm">
+          <div className="flex items-start gap-3 rounded-inset bg-tone-urgent px-4 py-3.5 text-tone-urgent-fg">
             <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
             <div>
-              <p className="font-medium">Scan failed</p>
-              <p className="text-critical/80 break-words">{errorMessage || 'An unknown error occurred on the server.'}</p>
+              <p className="row-title">Scan failed</p>
+              <p className="text-tone-urgent-fg break-words">{errorMessage || 'An unknown error occurred on the server.'}</p>
             </div>
           </div>
         )}
         {authStatus && (
-          <div className={`flex items-center gap-3 px-4 py-3 rounded-xl border text-sm ${
-            authStatus.success
-              ? 'bg-success/5 border-success/20 text-success'
-              : 'bg-critical/5 border-critical/20 text-critical'
+          <div className={`flex items-center gap-3 rounded-inset px-4 py-3.5 font-semibold ${
+            authStatus.success ? 'bg-tone-success text-tone-success-fg' : 'bg-tone-urgent text-tone-urgent-fg'
           }`}>
             {authStatus.success ? (
               <Unlock className="w-4 h-4 flex-shrink-0" />
@@ -181,7 +179,7 @@ export function CrawlProgress({ scanId }: CrawlProgressProps) {
         )}
 
         <div className="card">
-          <h3 className="font-heading font-medium mb-4">Scan Progress</h3>
+          <h3 className="font-heading text-display-label mb-4">Scan Progress</h3>
 
           <div className="mb-6">
             <div className="flex items-center justify-between mb-2">
@@ -191,11 +189,11 @@ export function CrawlProgress({ scanId }: CrawlProgressProps) {
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <div className="p-4 rounded-lg bg-background">
+            <div className="p-4 rounded-compact bg-background">
               <p className="text-2xl font-heading font-bold text-foreground">{scannedCount}</p>
               <p className="text-sm text-foreground-muted">Pages Scanned</p>
             </div>
-            <div className="p-4 rounded-lg bg-background">
+            <div className="p-4 rounded-compact bg-background">
               <p className="text-2xl font-heading font-bold text-foreground">{totalCount}</p>
               <p className="text-sm text-foreground-muted">Total Pages</p>
             </div>
@@ -204,7 +202,7 @@ export function CrawlProgress({ scanId }: CrawlProgressProps) {
 
         {/* Phase indicator */}
         <div className="card">
-          <h3 className="font-heading font-medium mb-4">Phase</h3>
+          <h3 className="font-heading text-display-label mb-4">Phase</h3>
           <div className="relative">
             {/* Connecting lines - positioned behind circles */}
             <div className="absolute top-5 left-0 right-0 flex items-center px-5">
@@ -230,10 +228,10 @@ export function CrawlProgress({ scanId }: CrawlProgressProps) {
                     <div
                       className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold z-10 ${
                         status === phase
-                          ? 'bg-primary text-white'
+                          ? 'bg-accent text-on-accent'
                           : currentIndex > index
-                          ? 'bg-success text-white'
-                          : 'bg-border text-foreground-muted'
+                          ? 'bg-ink text-tile'
+                          : 'bg-soft text-foreground-muted'
                       }`}
                     >
                       {index + 1}

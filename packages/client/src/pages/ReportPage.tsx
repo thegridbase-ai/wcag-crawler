@@ -1,22 +1,37 @@
-import { useEffect, useState, useMemo, useRef } from 'react';
+import { useEffect, useState, useMemo, useRef, type KeyboardEvent } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Download, Loader2, RefreshCw, Filter, ChevronDown, FileText, FileDown, Wrench } from 'lucide-react';
-import { reportApi, scanApi } from '../lib/api';
+import { ArrowLeft, Download, Loader2, RefreshCw, Filter, ChevronDown, FileText, FileDown, Wrench, FileCheck2, Braces } from 'lucide-react';
+import { reportApi, scanApi, type ExportFormat } from '../lib/api';
 import { scanStorage } from '../lib/storage';
 import { configForRescan } from '../lib/rescan-config';
 import { ScoreSummary } from '../components/report/ScoreSummary';
 import { PagesList } from '../components/report/PagesList';
 import { PageIssues } from '../components/report/PageIssues';
-import type { FullReport, Issue, PageSummary } from '../types';
+import { ConformanceOverview } from '../components/conformance/ConformanceOverview';
+import { ConformanceGrid } from '../components/conformance/ConformanceGrid';
+import { CriteriaList } from '../components/conformance/CriteriaList';
+import { PageInsights } from '../components/conformance/PageInsights';
+import type { CriterionStatus, FullReport, Issue, PageSummary } from '../types';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 type SeverityFilter = 'critical' | 'serious' | 'moderate' | 'minor';
+type TabId = 'conformance' | 'issues' | 'pages';
 
-const SEVERITY_CONFIG: Record<SeverityFilter, { label: string; color: string; activeBg: string }> = {
-  critical: { label: 'Critical', color: 'text-critical', activeBg: 'bg-critical text-white' },
-  serious: { label: 'Serious', color: 'text-serious', activeBg: 'bg-serious text-white' },
-  moderate: { label: 'Moderate', color: 'text-foreground-muted', activeBg: 'bg-moderate text-white' },
-  minor: { label: 'Minor', color: 'text-foreground-muted', activeBg: 'bg-minor text-white' },
+const SEVERITY_CONFIG: Record<SeverityFilter, { label: string; dot: string }> = {
+  critical: { label: 'Critical', dot: 'bg-dot-error' },
+  serious: { label: 'Serious', dot: 'bg-cat-orange' },
+  moderate: { label: 'Moderate', dot: 'bg-dot-warn' },
+  minor: { label: 'Minor', dot: 'bg-cat-blue' },
 };
+
+const EXPORTS: Array<{ format: ExportFormat | 'fix'; label: string; hint: string; icon: typeof FileText; ext: string }> = [
+  { format: 'vpat', label: 'Draft VPAT (HTML)', hint: 'Conformance report, WCAG tables', icon: FileCheck2, ext: 'html' },
+  { format: 'vpat-pdf', label: 'Draft VPAT (PDF)', hint: 'Print-ready', icon: FileCheck2, ext: 'pdf' },
+  { format: 'html', label: 'Issue report (HTML)', hint: 'Every finding with fixes', icon: FileText, ext: 'html' },
+  { format: 'pdf', label: 'Issue report (PDF)', hint: 'Print-ready', icon: FileDown, ext: 'pdf' },
+  { format: 'fix', label: 'Fix report (Markdown)', hint: 'For your coding agent', icon: Wrench, ext: 'md' },
+  { format: 'json', label: 'Raw data (JSON)', hint: 'For CI and dashboards', icon: Braces, ext: 'json' },
+];
 
 export function ReportPage() {
   const { id } = useParams<{ id: string }>();
@@ -25,44 +40,45 @@ export function ReportPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [rescanning, setRescanning] = useState(false);
-  const [severityFilters, setSeverityFilters] = useState<Set<SeverityFilter>>(
-    new Set(['critical', 'serious'])
-  );
+  const [severityFilters, setSeverityFilters] = useState<Set<SeverityFilter>>(new Set(['critical', 'serious']));
+  const [statusFilters, setStatusFilters] = useState<Set<CriterionStatus>>(new Set(['fail', 'review']));
+  const [selectedCriterion, setSelectedCriterion] = useState<string | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [pages, setPages] = useState<PageSummary[]>([]);
+  const [tab, setTab] = useState<TabId>('conformance');
   const exportRef = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef<Record<TabId, HTMLButtonElement | null>>({ conformance: null, issues: null, pages: null });
+  useDocumentTitle(report ? `Report for ${(() => { try { return new URL(report.scan.root_url).hostname; } catch { return report.scan.root_url; } })()}` : 'Report');
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (exportRef.current && !exportRef.current.contains(e.target as Node)) {
-        setExportOpen(false);
-      }
+      if (exportRef.current && !exportRef.current.contains(e.target as Node)) setExportOpen(false);
+    };
+    const handleEscape = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') setExportOpen(false);
     };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, []);
 
   const toggleSeverity = (severity: SeverityFilter) => {
-    const newFilters = new Set(severityFilters);
-    if (newFilters.has(severity)) {
-      newFilters.delete(severity);
-    } else {
-      newFilters.add(severity);
-    }
-    setSeverityFilters(newFilters);
+    const next = new Set(severityFilters);
+    if (next.has(severity)) next.delete(severity); else next.add(severity);
+    setSeverityFilters(next);
   };
 
-  const selectAllSeverities = () => {
-    setSeverityFilters(new Set(['critical', 'serious', 'moderate', 'minor']));
-  };
-
-  const selectRequiredOnly = () => {
-    setSeverityFilters(new Set(['critical', 'serious']));
+  const toggleStatus = (status: CriterionStatus) => {
+    const next = new Set(statusFilters);
+    if (next.has(status)) next.delete(status); else next.add(status);
+    setStatusFilters(next);
   };
 
   const handleRescan = async () => {
     if (!report) return;
-
     setRescanning(true);
     try {
       const result = await scanApi.create(report.scan.root_url, configForRescan(report.scan.config));
@@ -79,19 +95,18 @@ export function ReportPage() {
     }
   };
 
-  const handleDownload = async (kind: 'html' | 'pdf' | 'fix') => {
+  const handleDownload = async (format: ExportFormat | 'fix', ext: string) => {
     if (!report) return;
     setExportOpen(false);
     try {
-      const blob = kind === 'fix'
+      const blob = format === 'fix'
         ? await reportApi.downloadFixReport(report.scan.id)
-        : await reportApi.downloadExport(report.scan.id, kind);
+        : await reportApi.downloadExport(report.scan.id, format);
       const objectUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = objectUrl;
-      link.download = kind === 'fix'
-        ? `fix-report-${report.scan.id}.md`
-        : `a11y-report-${report.scan.id}.${kind}`;
+      const base = format === 'fix' ? 'fix-report' : format.startsWith('vpat') ? 'acr-draft' : format === 'json' ? 'accesspulse' : 'a11y-report';
+      link.download = `${base}-${report.scan.id}.${ext}`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -103,29 +118,21 @@ export function ReportPage() {
 
   useEffect(() => {
     if (!id) return;
-
     reportApi
       .get(id)
-      .then(setReport)
-      .catch((err) => {
-        setError(err.response?.data?.error || 'Failed to load report');
+      .then((data) => {
+        setReport(data);
+        if (!data.conformance) setTab('issues');
       })
+      .catch((err) => setError(err.response?.data?.error || 'Failed to load report'))
       .finally(() => setLoading(false));
-
-    scanApi.get(id).then((scan) => {
-      if (scan.pages) setPages(scan.pages);
-    }).catch(() => {});
+    scanApi.get(id).then((scan) => { if (scan.pages) setPages(scan.pages); }).catch(() => {});
   }, [id]);
 
-  // Filter and combine all issues
   const filteredPages = useMemo(() => {
     if (!report) return [];
-
-    const filterIssues = (issues: Issue[]) =>
-      issues.filter((issue) => severityFilters.has(issue.impact as SeverityFilter));
-
-    // Combine shared components and page-specific issues
-    const allPages = [
+    const filterIssues = (issues: Issue[]) => issues.filter((issue) => severityFilters.has(issue.impact as SeverityFilter));
+    return [
       ...report.sharedComponents.map((comp) => ({
         url: comp.id,
         title: `Shared: ${comp.label}`,
@@ -141,160 +148,198 @@ export function ReportPage() {
         isShared: false,
       })),
     ].filter((page) => page.issues.length > 0);
-
-    return allPages;
   }, [report, severityFilters]);
+
+  const tabs: Array<{ id: TabId; label: string; count?: number }> = useMemo(() => {
+    if (!report) return [];
+    const list: Array<{ id: TabId; label: string; count?: number }> = [];
+    if (report.conformance) list.push({ id: 'conformance', label: 'Conformance', count: report.conformance.counts.fail });
+    list.push({ id: 'issues', label: 'Issues', count: report.summary.totalIssuesDeduplicated });
+    list.push({ id: 'pages', label: 'Pages & keyboard', count: report.pageInsights?.length ?? pages.length });
+    return list;
+  }, [report, pages.length]);
+
+  const onTabKey = (e: KeyboardEvent<HTMLButtonElement>) => {
+    const index = tabs.findIndex(t => t.id === tab);
+    let next = index;
+    if (e.key === 'ArrowRight') next = (index + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = tabs.length - 1;
+    else return;
+    e.preventDefault();
+    setTab(tabs[next].id);
+    tabRefs.current[tabs[next].id]?.focus();
+  };
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-96">
-        <Loader2 className="w-8 h-8 text-foreground-muted animate-spin" />
+      <div className="tile flex h-96 items-center justify-center" role="status">
+        <Loader2 className="spin h-6 w-6 text-foreground-muted" strokeWidth={1.8} aria-hidden="true" />
+        <span className="sr-only">Loading report</span>
       </div>
     );
   }
 
   if (error || !report) {
     return (
-      <div className="text-center py-16">
-        <p className="text-critical mb-4">{error || 'Report not found'}</p>
-        <Link to="/" className="btn btn-secondary">
-          Go Home
-        </Link>
+      <div className="tile">
+        <p className="mb-4 font-semibold text-urgent">{error || 'Report not found'}</p>
+        <Link to="/" className="btn btn-line">Go home</Link>
       </div>
     );
   }
 
+  const host = (() => { try { return new URL(report.scan.root_url).hostname; } catch { return report.scan.root_url; } })();
+
   return (
-    <div>
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-4">
-          <Link
-            to="/"
-            className="flex items-center gap-2 text-foreground-muted hover:text-foreground transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" />
-            <span>Back</span>
-          </Link>
-          <div>
-            <h1 className="text-2xl font-heading font-bold text-foreground">
-              Accessibility Report
-            </h1>
-            <p className="text-sm text-foreground-muted">{report.scan.root_url}</p>
-          </div>
+    <div className="flex flex-col gap-4">
+      <div className="tile flex flex-wrap items-center gap-3">
+        <Link to="/" className="btn-icon" aria-label="Back to home">
+          <ArrowLeft className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+        </Link>
+        <div className="min-w-0 flex-[1_1_240px]">
+          <p className="caps">Accessibility report</p>
+          <h1 className="text-section-heading wrap-anywhere">{host}</h1>
+          <p className="text-secondary text-foreground-muted wrap-anywhere">{report.scan.root_url}</p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <button
-            onClick={handleRescan}
-            disabled={rescanning}
-            className="btn btn-primary"
-          >
-            {rescanning ? (
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-            ) : (
-              <RefreshCw className="w-4 h-4 mr-2" />
-            )}
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={handleRescan} disabled={rescanning} className="btn btn-line">
+            {rescanning ? <Loader2 className="spin h-4 w-4" strokeWidth={1.8} aria-hidden="true" /> : <RefreshCw className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />}
             Rescan
           </button>
           <div className="relative" ref={exportRef}>
             <button
+              type="button"
               onClick={() => setExportOpen(!exportOpen)}
-              className="btn btn-secondary"
+              aria-expanded={exportOpen}
+              aria-controls="export-menu"
+              className="btn btn-accent"
             >
-              <Download className="w-4 h-4 mr-2" />
+              <Download className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
               Export
-              <ChevronDown className={`w-4 h-4 ml-1 transition-transform ${exportOpen ? 'rotate-180' : ''}`} />
+              <ChevronDown className={`h-4 w-4 ${exportOpen ? 'rotate-180' : ''}`} strokeWidth={1.8} aria-hidden="true" />
             </button>
             {exportOpen && (
-              <div className="absolute right-0 top-full mt-2 w-48 bg-surface border border-border rounded-xl shadow-lg overflow-hidden z-50">
-                <button
-                  type="button"
-                  className="flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-muted transition-colors"
-                  onClick={() => handleDownload('html')}
-                >
-                  <FileText className="w-4 h-4 text-foreground-muted" />
-                  Export as HTML
-                </button>
-                <button
-                  type="button"
-                  className="flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-muted transition-colors border-t border-border"
-                  onClick={() => handleDownload('pdf')}
-                >
-                  <FileDown className="w-4 h-4 text-foreground-muted" />
-                  Export as PDF
-                </button>
-                <button
-                  type="button"
-                  className="flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-muted transition-colors border-t border-border"
-                  onClick={() => handleDownload('fix')}
-                >
-                  <Wrench className="w-4 h-4 text-foreground-muted" />
-                  Fix Report
-                </button>
-              </div>
+              <ul id="export-menu" className="absolute right-0 top-full z-50 mt-2 flex w-72 max-w-[calc(100vw-32px)] flex-col gap-1 rounded-row border border-hairline bg-tile p-1.5 shadow-[0_30px_80px_rgba(0,0,0,0.35)]">
+                {EXPORTS.filter(e => report.conformance || !e.format.toString().startsWith('vpat')).map(item => (
+                  <li key={item.format}>
+                    <button
+                      type="button"
+                      className="flex w-full items-start gap-3 rounded-compact px-2 py-2 text-left transition-colors hover:bg-hover"
+                      onClick={() => handleDownload(item.format, item.ext)}
+                    >
+                      <span className="icon-disc bg-soft"><item.icon className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" /></span>
+                      <span className="min-w-0 pt-0.5">
+                        <span className="row-title block">{item.label}</span>
+                        <span className="block text-meta text-foreground-muted">{item.hint}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
         </div>
       </div>
 
-      {/* Summary */}
-      <div className="mb-8">
-        <ScoreSummary summary={report.summary} />
+      {report.conformance && <ConformanceOverview conformance={report.conformance} />}
+
+      <div role="tablist" aria-label="Report sections" className="app-bar gap-1 pl-2">
+        {tabs.map(t => (
+          <button
+            key={t.id}
+            ref={el => { tabRefs.current[t.id] = el; }}
+            id={`tab-${t.id}`}
+            role="tab"
+            type="button"
+            aria-selected={tab === t.id}
+            aria-controls={`panel-${t.id}`}
+            tabIndex={tab === t.id ? 0 : -1}
+            onClick={() => setTab(t.id)}
+            onKeyDown={onTabKey}
+            className="nav-pill"
+          >
+            {t.label}
+            {t.count !== undefined && <span className="count-badge">{t.count}</span>}
+          </button>
+        ))}
       </div>
 
-      {/* Pages List */}
-      <PagesList pages={pages} />
+      {tab === 'conformance' && report.conformance && (
+        <div role="tabpanel" id="panel-conformance" aria-labelledby="tab-conformance" className="flex flex-col gap-4">
+          <section aria-labelledby="matrix-heading" className="tile">
+            <div className="mb-4">
+              <h2 id="matrix-heading" className="text-section-heading">Success criteria at a glance</h2>
+              <p className="text-secondary text-foreground-muted">Select a criterion to see its evidence and how to test it by hand.</p>
+            </div>
+            <ConformanceGrid
+              criteria={report.conformance.criteria}
+              selectedId={selectedCriterion}
+              onSelect={(cid) => setSelectedCriterion(cid)}
+            />
+          </section>
+          <section aria-labelledby="criteria-heading" className="tile">
+            <h2 id="criteria-heading" className="mb-4 text-section-heading">Criteria</h2>
+            <CriteriaList
+              criteria={report.conformance.criteria}
+              filters={statusFilters}
+              onToggleFilter={toggleStatus}
+              selectedId={selectedCriterion}
+              counts={report.conformance.counts}
+            />
+          </section>
+          <section aria-labelledby="limits-heading" className="tile tile-butter">
+            <h2 id="limits-heading" className="mb-3 text-section-heading">What this report cannot tell you</h2>
+            <ul className="divided flex flex-col">
+              {report.conformance.limitations.map(l => <li key={l} className="py-2.5 text-secondary">{l}</li>)}
+            </ul>
+          </section>
+        </div>
+      )}
 
-      {/* Filter Row */}
-      <div className="flex items-center justify-between mb-6 p-4 bg-surface rounded-2xl border border-border">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 text-sm text-foreground-muted">
-            <Filter className="w-4 h-4" />
-            <span>Filter:</span>
-          </div>
-          <div className="flex items-center gap-2">
-            {(Object.entries(SEVERITY_CONFIG) as [SeverityFilter, typeof SEVERITY_CONFIG[SeverityFilter]][]).map(
-              ([severity, config]) => (
+      {tab === 'issues' && (
+        <div role="tabpanel" id="panel-issues" aria-labelledby="tab-issues" className="flex flex-col gap-4">
+          <ScoreSummary summary={report.summary} />
+          <div className="tile flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by severity">
+              <span className="caps mr-1 flex items-center gap-2">
+                <Filter className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />Severity
+              </span>
+              {(Object.entries(SEVERITY_CONFIG) as [SeverityFilter, typeof SEVERITY_CONFIG[SeverityFilter]][]).map(([severity, config]) => (
                 <button
                   key={severity}
+                  type="button"
+                  aria-pressed={severityFilters.has(severity)}
                   onClick={() => toggleSeverity(severity)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
-                    severityFilters.has(severity)
-                      ? config.activeBg
-                      : 'bg-muted text-foreground-muted hover:bg-border'
-                  }`}
+                  className="filter-pill"
                 >
+                  <span className={`dot ${config.dot}`} aria-hidden="true" />
                   {config.label}
-                  {report && (
-                    <span className="ml-1 opacity-80">
-                      ({report.summary.bySeverity[severity]})
-                    </span>
-                  )}
+                  <span className="text-[11.5px] font-bold opacity-80">{report.summary.bySeverity[severity]}</span>
                 </button>
-              )
-            )}
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={() => setSeverityFilters(new Set(['critical', 'serious']))} className="btn btn-line btn-sm">
+                Critical &amp; serious
+              </button>
+              <button type="button" onClick={() => setSeverityFilters(new Set(['critical', 'serious', 'moderate', 'minor']))} className="btn btn-line btn-sm">
+                Show all
+              </button>
+            </div>
           </div>
+          <PageIssues pages={filteredPages} />
         </div>
-        <div className="flex items-center gap-2 text-xs">
-          <button
-            onClick={selectRequiredOnly}
-            className="px-3 py-1.5 rounded-full text-foreground-muted hover:text-foreground hover:bg-muted transition-colors"
-          >
-            Required Only
-          </button>
-          <span className="text-border">|</span>
-          <button
-            onClick={selectAllSeverities}
-            className="px-3 py-1.5 rounded-full text-foreground-muted hover:text-foreground hover:bg-muted transition-colors"
-          >
-            Show All
-          </button>
-        </div>
-      </div>
+      )}
 
-      {/* Issues List */}
-      <PageIssues pages={filteredPages} />
+      {tab === 'pages' && (
+        <div role="tabpanel" id="panel-pages" aria-labelledby="tab-pages" className="flex flex-col gap-4">
+          <PagesList pages={pages} />
+          <PageInsights insights={report.pageInsights ?? []} />
+        </div>
+      )}
     </div>
   );
 }

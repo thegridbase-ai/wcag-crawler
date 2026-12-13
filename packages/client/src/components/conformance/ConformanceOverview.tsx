@@ -1,0 +1,87 @@
+import type { CSSProperties } from 'react';
+import { STATUS_META } from '../../lib/constants';
+import type { ConformanceReport, CriterionStatus } from '../../types';
+
+const ORDER: CriterionStatus[] = ['fail', 'review', 'pass', 'manual', 'na'];
+
+/** Segment colours come from the category palette. */
+const SEGMENT: Record<CriterionStatus, string> = {
+  fail: 'bg-cat-orange',
+  review: 'bg-cat-violet',
+  pass: 'bg-cat-green',
+  manual: 'bg-cat-blue',
+  na: 'bg-cat-grey',
+};
+
+const CHECK_LABELS: Record<string, string> = {
+  axe: 'axe-core',
+  keyboard: 'Keyboard walk',
+  reflow: 'Reflow 320 px',
+  'text-spacing': 'Text spacing',
+  autocomplete: 'Autocomplete',
+  'field-contrast': 'Field contrast',
+  inventory: 'Inventory',
+  'reading-order': 'Reading order (simulated)',
+  site: 'Cross-page',
+};
+
+export function ConformanceOverview({ conformance }: { conformance: ConformanceReport }) {
+  const total = conformance.criteria.length;
+  const tested = conformance.counts.fail + conformance.counts.review + conformance.counts.pass;
+  const coverage = total ? Math.round((tested / total) * 100) : 0;
+
+  return (
+    <section aria-labelledby="overview-heading" className="tiles">
+      <div className="tile flex-[2_1_560px]">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="tag tone-neutral">{conformance.target.label}</span>
+          <span className="tag tone-neutral">{conformance.pagesTested} pages tested</span>
+        </div>
+        <div className="mt-5 flex flex-wrap items-end gap-x-6 gap-y-3">
+          <p className="hero-num" aria-hidden="true">{conformance.counts.fail}</p>
+          <h2 id="overview-heading" className="min-w-0 flex-[1_1_280px] text-large-heading">
+            <span className="sr-only">{conformance.counts.fail} criteria fail. </span>
+            {conformance.verdictText}
+          </h2>
+        </div>
+
+        <div className="mt-6">
+          <div className="seg-bar" aria-hidden="true">
+            {ORDER.filter(s => conformance.counts[s] > 0).map(status => (
+              <span key={status} className={SEGMENT[status]} style={{ flexGrow: conformance.counts[status] }} />
+            ))}
+          </div>
+          <ul className="mt-3 flex flex-wrap gap-2" aria-label="Criteria by status">
+            {ORDER.map(status => (
+              <li key={status} className={`chip ${STATUS_META[status].tone}`}>
+                <span className={`dot ${SEGMENT[status]}`} aria-hidden="true" />
+                {conformance.counts[status]} {STATUS_META[status].label.toLowerCase()}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      <div className="tile tile-accent flex flex-[1_1_320px] flex-col justify-between gap-5">
+        <p className="caps">Automated coverage</p>
+        <div className="flex flex-wrap items-center gap-5">
+          <div className="progress-ring" style={{ '--deg': `${coverage * 3.6}deg` } as CSSProperties} role="img" aria-label={`${tested} of ${total} criteria have automated evidence`}>
+            <div className="ring-inner">
+              <span className="stat-num">{coverage}%</span>
+            </div>
+          </div>
+          <p className="min-w-0 flex-[1_1_140px] text-secondary">
+            {tested} of {total} criteria have automated evidence. The rest need a person; each comes with a test recipe.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-1.5" aria-label="Checks that ran">
+          {Object.entries(conformance.checksRun).map(([id, pages]) => (
+            <span key={id} className="tag bg-soft text-ink">
+              {CHECK_LABELS[id] ?? id} · {pages}
+            </span>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

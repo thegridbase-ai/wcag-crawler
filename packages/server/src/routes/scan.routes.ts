@@ -66,7 +66,9 @@ const scanConfigSchema = z.object({
       username: z.string(),
       password: z.string(),
     }).nullable().default(null),
-    wcagVersion: z.enum(['2.1', '2.2']).default('2.1'),
+    wcagVersion: z.enum(['2.0', '2.1', '2.2']).default('2.1'),
+    wcagLevel: z.enum(['A', 'AA', 'AAA']).default('AA'),
+    deepChecks: z.boolean().default(true),
   }).default({}),
 });
 
