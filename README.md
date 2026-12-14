@@ -100,7 +100,31 @@ The catalog covers all **86 success criteria of WCAG 2.2** (plus 4.1.1 Parsing f
 
 Anonymous scans cover up to 10 pages and 2 levels deep; signing in with Google raises that to 50 pages and 3 levels. No account is needed.
 
-### 2. In CI (GitHub Action)
+### 2. From the terminal or CI (CLI)
+
+The CLI runs the same crawler and checks on your machine, so `localhost`, preview and staging URLs work and nothing is sent to a hosted server.
+
+```bash
+npx playwright install chromium   # once
+npx accesspulse https://example.com --wcag 2.2 --format html,json,md
+```
+
+It prints a summary, writes the reports to `./accesspulse-report` and exits `1` when a condition you set fails (`--threshold`, `--fail-on-critical`, `--fail-on-criteria`), so it can gate a build:
+
+```yaml
+- run: npx playwright install --with-deps chromium
+- run: npm run start &   # the app your job builds
+- run: npx accesspulse http://localhost:3000 --fail-on-criteria
+- uses: actions/upload-artifact@v4
+  if: always()
+  with:
+    name: accessibility-report
+    path: accesspulse-report
+```
+
+All options: [packages/cli/README.md](packages/cli/README.md).
+
+### 3. In CI (GitHub Action)
 
 ```yaml
 name: Accessibility audit
@@ -120,7 +144,7 @@ jobs:
           fail-on-criteria: true  # fail if any success criterion fails automated checks
 ```
 
-To test a repository, deploy a preview (Vercel, Netlify, or a server started in the job) and pass its URL. The job summary shows the conformance table.
+The Action sends the URL to the hosted scanner, so the site must be publicly reachable: pass a deployed preview (Vercel, Netlify). To test a server started inside the job on `localhost`, use the CLI above. The job summary shows the conformance table.
 
 | Input | Default | Description |
 |---|---|---|
@@ -137,7 +161,7 @@ To test a repository, deploy a preview (Vercel, Netlify, or a server started in 
 
 Outputs: `score`, `total-issues`, `critical-count`, `serious-count`, `failing-criteria` (comma-separated ids) and `manual-criteria`.
 
-### 3. Self-host
+### 4. Self-host
 
 Requires Node.js 20+ and pnpm.
 
@@ -159,7 +183,7 @@ cd docker
 docker compose up -d
 ```
 
-### 4. API
+### 5. API
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -190,7 +214,7 @@ Anonymous scans return a one-time capability token; send it as `X-Scan-Token` on
 
 Progress streams to the browser over Socket.IO. Results are stored in SQLite.
 
-**Stack:** React 18, TypeScript, Vite, Tailwind CSS, Zustand · Express, Socket.IO, Playwright, @axe-core/playwright, better-sqlite3 · pnpm monorepo (`packages/client`, `packages/server`).
+**Stack:** React 18, TypeScript, Vite, Tailwind CSS, Zustand · Express, Socket.IO, Playwright, @axe-core/playwright, better-sqlite3 · pnpm monorepo (`packages/client`, `packages/server`, `packages/cli`; the CLI bundles the server scan pipeline with esbuild).
 
 ---
 

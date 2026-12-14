@@ -1,11 +1,12 @@
 # a11y-crawler (WCAG Crawler) - Current State
 
-**Last Updated:** 2026-12-13
+**Last Updated:** 2026-12-14
 **Status:** Active Development
 **Priority:** High
 
 ## Active Decisions
-- Monorepo with pnpm workspaces: packages/server (Node.js, Express, Playwright, axe-core) + packages/client (React, Vite, Zustand)
+- Monorepo with pnpm workspaces: packages/server (Node.js, Express, Playwright, axe-core) + packages/client (React, Vite, Zustand) + packages/cli (`accesspulse` npm CLI, esbuild bundle of the server scan pipeline)
+- Open-source first: monetization is deferred; prioritize OSS quality, the CLI and launch work
 - 4-phase scan pipeline: Crawling -> Scanning -> Analyzing (Dedup) -> Reporting
 - 3-layer deduplication: crawler redirect check, scanner body fingerprint, Phase 4/4.5 content-duplicate detection
 - SQLite via better-sqlite3 (synchronous, no ORM)
@@ -14,14 +15,18 @@
 - Access model: anonymous quick, verified Google user, and exact allowlisted Google admin
 
 ## Current Focus
+- `accesspulse` CLI on branch feature/cli: built, tested and packed locally; npm publish needs explicit approval (name `accesspulse` was free on 2026-12-14). Publish before README's `npx accesspulse` instructions reach main
+- Next: GitHub Action local mode (run the CLI in the runner instead of the hosted API, so localhost targets work), then launch posts
 - Local auth/ownership implementation is complete; Google OAuth client creation, production env configuration, and coordinated server/client deployment still require explicit approval
 - Commercialization trust baseline: repository license and third-party notices; independent auth/security closure review passed with no blocker/high/medium findings
 
 ## Blockers
 - React Router 7.18.1 closes the prior SPA open-redirect/XSS advisories. Audit still reports GHSA-qwww-vcr4-c8h2 (high), which applies to RSC action mode; this BrowserRouter SPA has no RSC/action APIs. `react-router` 8.3.0 is published, but the matching `react-router-dom` release remains 7.18.1, so forcing only the transitive package would be an unsupported mismatch. Keep this documented exception until a compatible `react-router-dom` fix is published.
-- README links to an MIT `LICENSE` file that is not present in the repository
 
 ## Recent Changes
+- Added `packages/cli` (`accesspulse <url>`): runs crawl, scan, dedup and report locally with an in-memory SQLite DB, plain-line progress on stderr, summary on stdout, html/json/md/vpat/pdf reports, exit codes 0/1/2/130 and the Action's gates (`--threshold`, `--fail-on-critical`, `--fail-on-criteria`). Local runs use the admin network tier so localhost and staging work. Unit + end-to-end tests (local fixture site)
+- Extracted the scan pipeline (`services/scan-pipeline.ts`) and report rendering (`services/report-export.ts`) out of the routes; services take a `ScanEventSink` instead of a Socket.IO server; logger output is redirectable (`setLogWriter`)
+- Server build now copies `schema.sql` into `dist/db` (docker/Dockerfile self-host images started without it); docker/Dockerfile installs the CLI workspace package
 - AccessPulse conformance engine (branch feat/conformance-engine-redesign): WCAG 2.0/2.1/2.2 x A/AA/AAA selection (`wcagLevel`, `deepChecks` config, legacy configs default to 2.1 AA); catalog of all success criteria with automation level and manual recipes (`src/standards`); browser checks beyond axe (`src/checks`: keyboard walk, focus visible/obscured, keyboard trap, context change on focus, reflow 320 px, text spacing, autocomplete 1.3.5, field border contrast 1.4.11, inventory, Guidepup virtual reader preview on first 10 pages); per-page evidence table `page_checks`; criterion-by-criterion conformance matrix and cross-page checks in reports; draft VPAT (`format=vpat|vpat-pdf`) and JSON export; fixed two-digit criterion parsing (1.4.10, 2.4.11 were read as 1.4.1, 2.4.1); GitHub Action inputs wcag-version, wcag-level, deep-checks, fail-on-criteria
 - Client restyled to the warm tile-board visual language (light only, flat rounded tiles on #EFEDE8, lime accent, Bricolage Grotesque + Manrope, tokens as CSS custom properties with tile variants); earlier: client redesigned as AccessPulse with self-hosted fonts, landing page with animated criteria grid, report tabs (Conformance, Issues, Pages & keyboard), accessible form controls, per-route titles, skip link
 - Added server-verified Google bearer authentication with exact admin allowlist, immutable Google-sub ownership, anonymous capability hashes, admin-only legacy scans, owner-filtered history, report/export/fix/cancel/delete authorization, authorized Socket.IO joins, and role-scoped scan rate limiting. Policies are anonymous 10/2/1, verified user 50/3/2, admin 100/5/3; only admin may use target-site credentials.

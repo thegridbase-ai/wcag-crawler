@@ -15,13 +15,28 @@ function formatMessage(level: LogLevel, message: string, meta?: object): string 
   return `${colors.debug}[${timestamp}]${colors.reset} ${color}${level.toUpperCase()}${colors.reset}: ${message}${metaStr}`;
 }
 
+export type LogWriter = (level: LogLevel, line: string) => void;
+
+const consoleWriter: LogWriter = (level, line) => {
+  if (level === 'error') console.error(line);
+  else if (level === 'warn') console.warn(line);
+  else console.log(line);
+};
+
+let writer: LogWriter = consoleWriter;
+
+/** Redirects log output (the CLI sends it to stderr or drops it). `null` restores the console. */
+export function setLogWriter(next: LogWriter | null): void {
+  writer = next ?? consoleWriter;
+}
+
 export const logger = {
-  info: (message: string, meta?: object) => console.log(formatMessage('info', message, meta)),
-  warn: (message: string, meta?: object) => console.warn(formatMessage('warn', message, meta)),
-  error: (message: string, meta?: object) => console.error(formatMessage('error', message, meta)),
+  info: (message: string, meta?: object) => writer('info', formatMessage('info', message, meta)),
+  warn: (message: string, meta?: object) => writer('warn', formatMessage('warn', message, meta)),
+  error: (message: string, meta?: object) => writer('error', formatMessage('error', message, meta)),
   debug: (message: string, meta?: object) => {
     if (process.env.DEBUG) {
-      console.log(formatMessage('debug', message, meta));
+      writer('debug', formatMessage('debug', message, meta));
     }
   },
 };

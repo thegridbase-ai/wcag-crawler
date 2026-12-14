@@ -3,14 +3,10 @@ import { z } from 'zod';
 import { Server as SocketServer } from 'socket.io';
 import { ScanModel, ScanConfig } from '../models/scan.model.js';
 import { PageModel } from '../models/page.model.js';
-import { crawlerService } from '../services/crawler.service.js';
-import { scannerService } from '../services/scanner.service.js';
 import { scanJobScheduler } from '../services/scan-job-scheduler.js';
-import { deduplicationService } from '../services/deduplication.service.js';
-import { reportService } from '../services/report.service.js';
+import { cancelActiveScan, executeScan } from '../services/scan-pipeline.js';
 import { logger } from '../utils/logger.js';
-import { isValidScanUrl, normalizeUrl } from '../utils/url.utils.js';
-import { describeSkipReason } from '../utils/audit.utils.js';
+import { isValidScanUrl } from '../utils/url.utils.js';
 import {
   applyEntitlements,
   policyForPrincipal,
@@ -309,115 +305,10 @@ export function createScanRoutes(io: SocketServer, options: ScanRoutesOptions = 
   return router;
 }
 
-// A cancelled scan is marked 'failed' by the cancel route while runScan is
-// still executing — later phases must not overwrite that status
-function wasCancelled(scanId: string): boolean {
-  return ScanModel.findById(scanId)?.status === 'failed';
-}
-
 async function runScan(scanId: string, rootUrl: string, config: ScanConfig, io: SocketServer): Promise<void> {
   return scanJobScheduler.enqueue(
     scanId,
     () => executeScan(scanId, rootUrl, config, io),
-    () => {
-      crawlerService.cancel();
-      scannerService.cancel();
-    },
+    cancelActiveScan,
   );
-}
-
-async function executeScan(scanId: string, rootUrl: string, config: ScanConfig, io: SocketServer): Promise<void> {
-  try {
-    await executeScanPhases(scanId, rootUrl, config, io);
-  } finally {
-    await Promise.allSettled([crawlerService.close(), scannerService.close()]);
-  }
-}
-
-async function executeScanPhases(scanId: string, rootUrl: string, config: ScanConfig, io: SocketServer): Promise<void> {
-  // Phase 1: Crawling
-  ScanModel.updateStatus(scanId, 'crawling');
-  io.to(scanId).emit('scan:status', { scanId, status: 'crawling' });
-
-  await crawlerService.initialize(io);
-  const discoveredUrls = await crawlerService.crawl(scanId, rootUrl, config);
-
-  ScanModel.updateCounts(scanId, { total_pages: discoveredUrls.length });
-
-  // Grab authenticated cookies before closing crawler
-  const authCookies = crawlerService.getAuthCookies();
-
-  // Close crawler browser before starting scanner to free memory
-  await crawlerService.close();
-
-  if (wasCancelled(scanId)) {
-    logger.info('Scan aborted after crawl (cancelled)', { scanId });
-    return;
-  }
-
-  // No auditable pages: fail with a clear reason instead of reporting a
-  // meaningless "score 100" on an empty audit
-  if (discoveredUrls.length === 0) {
-    const skipped = PageModel.findByScanId(scanId).filter(p => p.status === 'skipped');
-    const rootPage = skipped.find(p => p.url === normalizeUrl(rootUrl)) || skipped[0];
-    let message = 'No auditable pages found: the root URL could not be crawled.';
-    if (rootPage?.skip_reason) {
-      message = `No auditable pages found: root URL was skipped — ${describeSkipReason(rootPage.skip_reason)}.`;
-      if (rootPage.skip_reason === 'auth-gated') {
-        message += ' If you have credentials, configure authentication under Advanced Options.';
-      }
-    }
-    throw new Error(message);
-  }
-
-  // Phase 2: Scanning
-  ScanModel.updateStatus(scanId, 'scanning');
-  io.to(scanId).emit('scan:status', { scanId, status: 'scanning' });
-
-  await scannerService.initialize(io);
-  await scannerService.scanPages(scanId, config, authCookies.length > 0 ? authCookies : undefined);
-
-  // Update scanned pages count
-  const scannedCount = PageModel.countScannedByScanId(scanId);
-  ScanModel.updateCounts(scanId, { scanned_pages: scannedCount });
-
-  if (wasCancelled(scanId)) {
-    await scannerService.close();
-    logger.info('Scan aborted after scanning (cancelled)', { scanId });
-    return;
-  }
-
-  // Phase 3: Analyzing (Deduplication)
-  ScanModel.updateStatus(scanId, 'analyzing');
-  io.to(scanId).emit('scan:status', { scanId, status: 'analyzing' });
-  io.to(scanId).emit('scan:analyzing', { scanId, message: 'Running smart deduplication...' });
-
-  await deduplicationService.analyze(scanId);
-
-  // Calculate final score
-  reportService.calculateAndUpdateScore(scanId);
-
-  if (wasCancelled(scanId)) {
-    await scannerService.close();
-    logger.info('Scan aborted before completion (cancelled)', { scanId });
-    return;
-  }
-
-  // Complete
-  ScanModel.updateStatus(scanId, 'complete');
-  const finalScan = ScanModel.findById(scanId);
-
-  io.to(scanId).emit('scan:complete', {
-    scanId,
-    summary: {
-      totalPages: finalScan?.total_pages,
-      totalIssues: finalScan?.total_issues,
-      score: finalScan?.score,
-    },
-  });
-
-  // Cleanup
-  await scannerService.close();
-
-  logger.info('Scan complete', { scanId, score: finalScan?.score });
 }

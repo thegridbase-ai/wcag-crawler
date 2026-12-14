@@ -53,9 +53,9 @@ export default tseslint.config(
     },
   },
 
-  // Node environment for the server package.
+  // Node environment for the server and CLI packages.
   {
-    files: ['packages/server/**/*.ts'],
+    files: ['packages/server/**/*.ts', 'packages/cli/**/*.{ts,mjs}'],
     languageOptions: {
       globals: {
         ...globals.node,

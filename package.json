@@ -5,7 +5,7 @@
   "description": "WCAG 2.1 AA Site-Wide Accessibility Scanner with Smart Component Deduplication",
   "scripts": {
     "dev": "concurrently \"pnpm --filter server dev\" \"pnpm --filter client dev\"",
-    "build": "pnpm --filter server build && pnpm --filter client build",
+    "build": "pnpm --filter server build && pnpm --filter client build && pnpm --filter accesspulse build",
     "start": "pnpm --filter server start",
     "db:migrate": "pnpm --filter server db:migrate",
     "lint": "eslint .",

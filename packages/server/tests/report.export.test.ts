@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateExportHtml } from '../src/routes/report.routes.js';
+import { generateExportHtml } from '../src/services/report-export.js';
 import type { FullReport } from '../src/services/report.service.js';
 
 // Minimal report fixture — enough for the HTML exporter to render.

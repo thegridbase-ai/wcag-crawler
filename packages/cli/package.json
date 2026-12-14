@@ -1,0 +1,52 @@
+{
+  "name": "accesspulse",
+  "version": "0.1.0",
+  "description": "Crawl a website and test it against WCAG 2.0, 2.1 or 2.2 from your terminal or CI: axe-core plus keyboard, focus, reflow and text-spacing checks, with HTML, JSON and Markdown reports.",
+  "type": "module",
+  "bin": {
+    "accesspulse": "dist/accesspulse.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "keywords": [
+    "accessibility",
+    "a11y",
+    "wcag",
+    "axe-core",
+    "ada",
+    "crawler",
+    "cli",
+    "vpat"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thegridbase-ai/wcag-crawler.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/thegridbase-ai/wcag-crawler#readme",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "dependencies": {
+    "@axe-core/playwright": "^4.8.4",
+    "@guidepup/virtual-screen-reader": "^0.33.0",
+    "better-sqlite3": "^12.6.2",
+    "ipaddr.js": "^2.4.0",
+    "nanoid": "^5.0.5",
+    "playwright": "^1.41.2"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.8",
+    "@types/node": "^20.11.17",
+    "esbuild": "^0.28.1",
+    "typescript": "^5.3.3",
+    "vitest": "^4.1.10"
+  }
+}
