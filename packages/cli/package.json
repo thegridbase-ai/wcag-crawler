@@ -40,7 +40,7 @@
     "better-sqlite3": "^12.6.2",
     "ipaddr.js": "^2.4.0",
     "nanoid": "^5.0.5",
-    "playwright": "^1.41.2"
+    "playwright": "^1.66.0"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.8",
