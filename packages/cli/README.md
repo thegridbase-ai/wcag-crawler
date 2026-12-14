@@ -51,7 +51,8 @@ Exit codes: `0` passed, `1` a failure condition was met, `2` the scan could not 
 
 ```yaml
 - run: npx playwright install --with-deps chromium
-- run: npm run start &            # or any server your job starts
+- run: npm start &                # or any server your job starts
+- run: npx --yes wait-on http://localhost:3000
 - run: npx accesspulse http://localhost:3000 --fail-on-criteria --format html,json,md
 - uses: actions/upload-artifact@v4
   if: always()

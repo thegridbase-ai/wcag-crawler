@@ -13,6 +13,7 @@ import {
 import { generateVpatHtml } from '../../server/src/services/vpat-export.js';
 import { setLogWriter } from '../../server/src/utils/logger.js';
 import { CliUsageError, USAGE, parseCliArgs, type CliOptions, type ReportFormat } from './options.js';
+import { publishToGitHub, type GitHubEnv } from './github.js';
 import { evaluateOutcome } from './outcome.js';
 import { createProgressSink } from './progress.js';
 import { formatSummary } from './summary.js';
@@ -29,7 +30,7 @@ const processIo: CliIo = {
   stderr: text => process.stderr.write(`${text}\n`),
 };
 
-export async function runCli(argv: string[], io: CliIo = processIo): Promise<number> {
+export async function runCli(argv: string[], io: CliIo = processIo, env: GitHubEnv = process.env): Promise<number> {
   let options: CliOptions;
   try {
     const command = parseCliArgs(argv);
@@ -50,13 +51,13 @@ export async function runCli(argv: string[], io: CliIo = processIo): Promise<num
 
   setLogWriter(options.verbose ? (_level, line) => io.stderr(line) : () => {});
   try {
-    return await scanAndReport(options, io);
+    return await scanAndReport(options, io, env);
   } finally {
     setLogWriter(null);
   }
 }
 
-async function scanAndReport(options: CliOptions, io: CliIo): Promise<number> {
+async function scanAndReport(options: CliOptions, io: CliIo, env: GitHubEnv): Promise<number> {
   // Each run keeps its scan data in memory; nothing is written outside --out.
   process.env.DATABASE_PATH = ':memory:';
   initializeDatabase();
@@ -104,6 +105,11 @@ async function scanAndReport(options: CliOptions, io: CliIo): Promise<number> {
   const outcome = evaluateOutcome(report, options);
   if (!options.quiet) io.stderr('');
   io.stdout(formatSummary(report, files, outcome));
+  try {
+    for (const line of await publishToGitHub(report, outcome, options.outDir, env)) io.stdout(line);
+  } catch (error) {
+    io.stderr(`accesspulse: could not write GitHub Actions outputs: ${(error as Error).message}`);
+  }
   return outcome.passed ? EXIT.passed : EXIT.failed;
 }
 

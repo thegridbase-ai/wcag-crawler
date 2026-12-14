@@ -17,7 +17,7 @@ export function formatSummary(report: FullReport, files: string[], outcome: Outc
     ['Score', `${summary.score}/100`],
     [
       'Issues',
-      `${summary.totalIssuesDeduplicated} after deduplication, ${summary.totalIssuesRaw} occurrences ` +
+      `${summary.totalIssuesDeduplicated} after deduplication, ${plural(summary.totalIssuesRaw, 'occurrence')} ` +
         `(critical ${severity.critical}, serious ${severity.serious}, moderate ${severity.moderate}, minor ${severity.minor})`,
     ],
     [
@@ -43,6 +43,10 @@ export function formatSummary(report: FullReport, files: string[], outcome: Outc
 
   lines.push('', resultLine(outcome));
   return lines.join('\n');
+}
+
+export function plural(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
 function resultLine(outcome: Outcome): string {

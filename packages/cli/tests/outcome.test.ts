@@ -50,6 +50,11 @@ describe('evaluateOutcome', () => {
     expect(outcome.reasons).toEqual(['2 success criteria fail automated checks (1.1.1, 1.4.3)']);
   });
 
+  it('uses the singular for one failing criterion', () => {
+    const outcome = evaluateOutcome(reportWith(90, 0, ['1.1.1']), { ...noGates, failOnCriteria: true });
+    expect(outcome.reasons).toEqual(['1 success criterion fails automated checks (1.1.1)']);
+  });
+
   it('reports every reason at once', () => {
     const outcome = evaluateOutcome(reportWith(50, 1, ['4.1.2']), {
       threshold: 60,

@@ -1,19 +1,23 @@
 name: 'AccessPulse WCAG Accessibility Checker'
-description: 'Crawl a site and test it against WCAG 2.0, 2.1 or 2.2 (A, AA, AAA): axe-core plus keyboard, reflow and focus tests, deduplication and a criterion-by-criterion report'
+description: 'Crawl a site and test it against WCAG 2.0, 2.1 or 2.2 (A, AA, AAA) on the runner: axe-core plus keyboard, reflow and focus tests, deduplication and a criterion-by-criterion report'
 branding:
   icon: 'eye'
   color: 'orange'
 
 inputs:
   url:
-    description: 'The URL to scan for accessibility issues'
+    description: 'The URL to scan. In local mode localhost and private hosts work, so you can scan a server started earlier in the job.'
     required: true
+  mode:
+    description: 'local runs the scanner on this runner (no data leaves it). hosted sends the URL to the AccessPulse API instead (public URLs only, anonymous limits apply).'
+    required: false
+    default: 'local'
   max-pages:
-    description: 'Maximum number of pages to crawl (1-100)'
+    description: 'Maximum number of pages to test (local: 1-500, hosted: capped by the API)'
     required: false
     default: '50'
   max-depth:
-    description: 'Maximum crawl depth (1-5)'
+    description: 'Maximum crawl depth (local: 1-10, hosted: 1-5)'
     required: false
     default: '3'
   threshold:
@@ -40,48 +44,120 @@ inputs:
     description: 'Fail the action if any WCAG success criterion fails automated checks'
     required: false
     default: 'false'
+  report-dir:
+    description: 'Local mode: directory for the reports'
+    required: false
+    default: 'accesspulse-report'
+  report-formats:
+    description: 'Local mode: comma-separated report formats (html, json, md, vpat, pdf)'
+    required: false
+    default: 'html,json,md'
+  upload-report:
+    description: 'Local mode: upload the report directory as a workflow artifact'
+    required: false
+    default: 'true'
+  artifact-name:
+    description: 'Local mode: artifact name. Give each scan its own name when the action runs more than once in a workflow.'
+    required: false
+    default: 'accesspulse-report'
   api-url:
-    description: 'AccessPulse API endpoint URL (defaults to the hosted scanner)'
+    description: 'Hosted mode: AccessPulse API endpoint URL'
     required: false
     default: 'https://wcag-crawler-server.onrender.com'
 
 outputs:
   score:
     description: 'The accessibility score (0-100)'
-    value: ${{ steps.scan.outputs.score }}
+    value: ${{ steps.local.outputs.score || steps.hosted.outputs.score }}
   total-issues:
     description: 'Total number of unique issues found'
-    value: ${{ steps.scan.outputs.total-issues }}
+    value: ${{ steps.local.outputs.total-issues || steps.hosted.outputs.total-issues }}
   critical-count:
     description: 'Number of critical issues'
-    value: ${{ steps.scan.outputs.critical-count }}
+    value: ${{ steps.local.outputs.critical-count || steps.hosted.outputs.critical-count }}
   serious-count:
     description: 'Number of serious issues'
-    value: ${{ steps.scan.outputs.serious-count }}
+    value: ${{ steps.local.outputs.serious-count || steps.hosted.outputs.serious-count }}
   moderate-count:
     description: 'Number of moderate issues'
-    value: ${{ steps.scan.outputs.moderate-count }}
+    value: ${{ steps.local.outputs.moderate-count || steps.hosted.outputs.moderate-count }}
   minor-count:
     description: 'Number of minor issues'
-    value: ${{ steps.scan.outputs.minor-count }}
-  report-url:
-    description: 'URL to the full scan report'
-    value: ${{ steps.scan.outputs.report-url }}
-  scan-id:
-    description: 'The scan ID for API queries'
-    value: ${{ steps.scan.outputs.scan-id }}
+    value: ${{ steps.local.outputs.minor-count || steps.hosted.outputs.minor-count }}
   failing-criteria:
     description: 'Comma-separated WCAG criteria that failed automated checks'
-    value: ${{ steps.scan.outputs.failing-criteria }}
+    value: ${{ steps.local.outputs.failing-criteria || steps.hosted.outputs.failing-criteria }}
   manual-criteria:
     description: 'Number of criteria that still need manual testing or review'
-    value: ${{ steps.scan.outputs.manual-criteria }}
+    value: ${{ steps.local.outputs.manual-criteria || steps.hosted.outputs.manual-criteria }}
+  report-dir:
+    description: 'Local mode: directory that holds the reports'
+    value: ${{ steps.local.outputs.report-dir }}
+  report-url:
+    description: 'Hosted mode: URL to the full scan report'
+    value: ${{ steps.hosted.outputs.report-url }}
+  scan-id:
+    description: 'Hosted mode: the scan ID for API queries'
+    value: ${{ steps.hosted.outputs.scan-id }}
 
 runs:
   using: 'composite'
   steps:
-    - name: Run WCAG Scan
-      id: scan
+    - name: Check mode
+      shell: bash
+      env:
+        INPUT_MODE: ${{ inputs.mode }}
+      run: |
+        if [ "$INPUT_MODE" != "local" ] && [ "$INPUT_MODE" != "hosted" ]; then
+          echo "::error title=AccessPulse::mode must be local or hosted, got: $INPUT_MODE"
+          exit 1
+        fi
+
+    - name: Install the AccessPulse CLI
+      if: inputs.mode == 'local'
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        npx --yes pnpm@9.15.9 install --frozen-lockfile --filter accesspulse
+        npx --yes pnpm@9.15.9 --filter accesspulse build
+        cd packages/cli && npx playwright install --with-deps chromium
+
+    - name: Run WCAG scan
+      id: local
+      if: inputs.mode == 'local'
+      shell: bash
+      run: |
+        args=("$INPUT_URL" --wcag "$INPUT_WCAG_VERSION" --level "$INPUT_WCAG_LEVEL"
+          --max-pages "$INPUT_MAX_PAGES" --max-depth "$INPUT_MAX_DEPTH" --threshold "$INPUT_THRESHOLD"
+          --out "$INPUT_REPORT_DIR" --format "$INPUT_REPORT_FORMATS")
+        if [ "$INPUT_DEEP_CHECKS" = "false" ]; then args+=(--no-deep-checks); fi
+        if [ "$INPUT_FAIL_ON_CRITICAL" = "true" ]; then args+=(--fail-on-critical); fi
+        if [ "$INPUT_FAIL_ON_CRITERIA" = "true" ]; then args+=(--fail-on-criteria); fi
+        node "$GITHUB_ACTION_PATH/packages/cli/dist/accesspulse.js" "${args[@]}"
+      env:
+        INPUT_URL: ${{ inputs.url }}
+        INPUT_MAX_PAGES: ${{ inputs.max-pages }}
+        INPUT_MAX_DEPTH: ${{ inputs.max-depth }}
+        INPUT_THRESHOLD: ${{ inputs.threshold }}
+        INPUT_FAIL_ON_CRITICAL: ${{ inputs.fail-on-critical }}
+        INPUT_WCAG_VERSION: ${{ inputs.wcag-version }}
+        INPUT_WCAG_LEVEL: ${{ inputs.wcag-level }}
+        INPUT_DEEP_CHECKS: ${{ inputs.deep-checks }}
+        INPUT_FAIL_ON_CRITERIA: ${{ inputs.fail-on-criteria }}
+        INPUT_REPORT_DIR: ${{ inputs.report-dir }}
+        INPUT_REPORT_FORMATS: ${{ inputs.report-formats }}
+
+    - name: Upload the report
+      if: ${{ !cancelled() && inputs.mode == 'local' && inputs.upload-report == 'true' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ inputs.report-dir }}
+        if-no-files-found: ignore
+
+    - name: Run WCAG scan (hosted API)
+      id: hosted
+      if: inputs.mode == 'hosted'
       shell: bash
       run: node "${{ github.action_path }}/action/index.js"
       env:

@@ -355,7 +355,8 @@ export function buildConformance(
     verdictText = 'No pages were tested, so nothing can be said about conformance.';
   } else if (counts.fail > 0) {
     verdict = 'fails';
-    verdictText = `Does not conform to ${describeTarget(target)}: ${counts.fail} success criteria have failures found by automated checks.`;
+    const failing = counts.fail === 1 ? '1 success criterion has failures' : `${counts.fail} success criteria have failures`;
+    verdictText = `Does not conform to ${describeTarget(target)}: ${failing} found by automated checks.`;
   } else {
     verdict = 'no-automated-failures';
     verdictText = `No automated failures against ${describeTarget(target)}. ${counts.review + counts.manual} criteria still need human review before any conformance claim.`;

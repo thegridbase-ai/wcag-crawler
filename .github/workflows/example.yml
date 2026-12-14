@@ -8,8 +8,10 @@
 #   2. Replace the URL with your website
 #   3. Adjust threshold and other settings as needed
 #
-# The action uses the hosted WCAG Crawler API - no local Playwright or
-# browser installation needed in your CI runner.
+# The action runs the scanner on the runner itself (it installs Chromium for
+# Playwright), so localhost URLs work: start your app in an earlier step and
+# scan http://localhost:<port>. Reports are uploaded as a workflow artifact.
+# Set `mode: hosted` to send a public URL to the AccessPulse API instead.
 
 name: Accessibility Audit
 
@@ -54,7 +56,8 @@ jobs:
           echo "Total Issues: ${{ steps.a11y.outputs.total-issues }}"
           echo "Critical: ${{ steps.a11y.outputs.critical-count }}"
           echo "Serious: ${{ steps.a11y.outputs.serious-count }}"
-          echo "Report: ${{ steps.a11y.outputs.report-url }}"
+          echo "Failing criteria: ${{ steps.a11y.outputs.failing-criteria }}"
+          echo "Report: ${{ steps.a11y.outputs.report-dir }} (artifact: accesspulse-report)"
 
   # Example: Multi-site scan
   # Scan multiple URLs in parallel
@@ -82,3 +85,4 @@ jobs:
           url: ${{ matrix.url }}
           threshold: ${{ matrix.threshold }}
           fail-on-critical: 'true'
+          artifact-name: accesspulse-report-${{ matrix.name }}
