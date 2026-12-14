@@ -25,7 +25,8 @@ export function evaluateOutcome(report: FullReport, gates: Gates): Outcome {
   if (gates.failOnCriteria) {
     const failing = failingCriteria(report);
     if (failing.length > 0) {
-      reasons.push(`${failing.length} success criteria fail automated checks (${failing.map(c => c.id).join(', ')})`);
+      const subject = failing.length === 1 ? '1 success criterion fails' : `${failing.length} success criteria fail`;
+      reasons.push(`${subject} automated checks (${failing.map(c => c.id).join(', ')})`);
     }
   }
 

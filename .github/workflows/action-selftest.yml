@@ -1,0 +1,45 @@
+# Runs this repository's action (local mode) against a site served on
+# localhost inside the job, and checks its outputs and failure handling.
+name: Action self-test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  local-mode:
+    name: Local mode on localhost
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Serve the fixture site
+        run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory .github/fixtures/a11y-site &
+          for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/ >/dev/null && exit 0; sleep 0.5; done
+          echo "fixture server did not start" && exit 1
+
+      - name: Scan with fail-on-criteria
+        id: scan
+        continue-on-error: true
+        uses: ./
+        with:
+          url: http://localhost:8080/
+          wcag-version: '2.2'
+          fail-on-criteria: 'true'
+          artifact-name: selftest-report
+
+      - name: Check the results
+        env:
+          OUTCOME: ${{ steps.scan.outcome }}
+          FAILING: ${{ steps.scan.outputs.failing-criteria }}
+          SCORE: ${{ steps.scan.outputs.score }}
+          REPORT_DIR: ${{ steps.scan.outputs.report-dir }}
+        run: |
+          echo "outcome=$OUTCOME score=$SCORE failing=$FAILING dir=$REPORT_DIR"
+          test "$OUTCOME" = "failure" || { echo "expected the scan step to fail on 1.1.1"; exit 1; }
+          case ",$FAILING," in *,1.1.1,*) ;; *) echo "expected 1.1.1 in failing criteria"; exit 1 ;; esac
+          test -n "$SCORE"
+          for f in report.html report.json fix-report.md; do test -s "$REPORT_DIR/$f"; done
+          node -e "const r=require('./$REPORT_DIR/report.json'); if (r.conformance.pagesTested !== 2) { console.error('expected 2 pages, got', r.conformance.pagesTested); process.exit(1); }"

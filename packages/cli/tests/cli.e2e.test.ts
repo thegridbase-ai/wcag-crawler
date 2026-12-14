@@ -48,16 +48,23 @@ describe('accesspulse CLI end to end', () => {
   it('scans a local site, writes every report format and fails on failing criteria', async () => {
     const stdout: string[] = [];
     const stderr: string[] = [];
+    const github = {
+      GITHUB_ACTIONS: 'true',
+      GITHUB_OUTPUT: join(outDir, 'github-output'),
+      GITHUB_STEP_SUMMARY: join(outDir, 'github-summary.md'),
+    };
     const code = await runCli(
-      [baseUrl, '--out', outDir, '--format', 'html,json,md,vpat', '--fail-on-criteria'],
+      [baseUrl, '--out', join(outDir, 'reports'), '--format', 'html,json,md,vpat', '--fail-on-criteria'],
       { stdout: text => stdout.push(text), stderr: text => stderr.push(text) },
+      github,
     );
 
     expect(stderr.join('\n')).toContain('Testing 3 pages');
     expect(code).toBe(1);
 
-    expect((await readdir(outDir)).sort()).toEqual(['acr-draft.html', 'fix-report.md', 'report.html', 'report.json']);
-    const report = JSON.parse(await readFile(join(outDir, 'report.json'), 'utf-8')) as FullReport;
+    const reportDir = join(outDir, 'reports');
+    expect((await readdir(reportDir)).sort()).toEqual(['acr-draft.html', 'fix-report.md', 'report.html', 'report.json']);
+    const report = JSON.parse(await readFile(join(reportDir, 'report.json'), 'utf-8')) as FullReport;
 
     expect(report.conformance.pagesTested).toBe(3);
     const failing = report.conformance.criteria.filter(c => c.status === 'fail').map(c => c.id);
@@ -69,9 +76,15 @@ describe('accesspulse CLI end to end', () => {
     const summary = stdout.join('\n');
     expect(summary).toContain('Pages tested  3');
     expect(summary).toContain('Result: failed');
-    expect(summary).toContain(join(outDir, 'report.json').replace(`${process.cwd()}/`, ''));
+    expect(summary).toContain(join(reportDir, 'report.json').replace(`${process.cwd()}/`, ''));
+    expect(summary).toContain('::warning title=WCAG 1.1.1 Non-text Content::');
+    expect(summary).toContain('::error title=AccessPulse::Accessibility check failed:');
 
-    expect(await readFile(join(outDir, 'acr-draft.html'), 'utf-8')).toContain('Accessibility Conformance Report (draft)');
+    expect(await readFile(join(reportDir, 'acr-draft.html'), 'utf-8')).toContain('Accessibility Conformance Report (draft)');
+    const outputs = await readFile(github.GITHUB_OUTPUT, 'utf-8');
+    expect(outputs).toMatch(/^failing-criteria=.*1\.1\.1/m);
+    expect(outputs).toContain(`report-dir=${reportDir}\n`);
+    expect(await readFile(github.GITHUB_STEP_SUMMARY, 'utf-8')).toContain('### Failing success criteria');
   }, 180_000);
 
   it('exits 2 with a clear message when nothing can be crawled', async () => {
@@ -79,6 +92,7 @@ describe('accesspulse CLI end to end', () => {
     const code = await runCli(
       [`${baseUrl}missing`, '--out', outDir, '--quiet'],
       { stdout: () => {}, stderr: text => stderr.push(text) },
+      {},
     );
     expect(code).toBe(2);
     expect(stderr.join('\n')).toContain('No auditable pages found');

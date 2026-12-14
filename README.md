@@ -113,7 +113,8 @@ It prints a summary, writes the reports to `./accesspulse-report` and exits `1` 
 
 ```yaml
 - run: npx playwright install --with-deps chromium
-- run: npm run start &   # the app your job builds
+- run: npm start &   # the app your job builds
+- run: npx --yes wait-on http://localhost:3000
 - run: npx accesspulse http://localhost:3000 --fail-on-criteria
 - uses: actions/upload-artifact@v4
   if: always()
@@ -122,9 +123,11 @@ It prints a summary, writes the reports to `./accesspulse-report` and exits `1` 
     path: accesspulse-report
 ```
 
-All options: [packages/cli/README.md](packages/cli/README.md).
+All options: [packages/cli/README.md](packages/cli/README.md). From a clone of this repository: `pnpm install && pnpm --filter accesspulse build && node packages/cli/dist/accesspulse.js <url>`.
 
 ### 3. In CI (GitHub Action)
+
+The Action runs the scanner on the runner, so it can test the app your job just started on `localhost`. It fails the step when a condition you set fails, writes the conformance table to the job summary, adds annotations for failing criteria and uploads the reports as an artifact.
 
 ```yaml
 name: Accessibility audit
@@ -134,9 +137,13 @@ jobs:
   a11y:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v5
+      - run: npm ci && npm run build
+      - run: npm start &                                  # your app on localhost:3000
+      - run: npx --yes wait-on http://localhost:3000
       - uses: thegridbase-ai/wcag-crawler@main
         with:
-          url: 'https://your-preview-url.example'
+          url: 'http://localhost:3000'
           wcag-version: '2.2'     # 2.0, 2.1 or 2.2
           wcag-level: 'AA'        # A, AA or AAA
           threshold: 70           # fail if the issue score is below 70
@@ -144,11 +151,12 @@ jobs:
           fail-on-criteria: true  # fail if any success criterion fails automated checks
 ```
 
-The Action sends the URL to the hosted scanner, so the site must be publicly reachable: pass a deployed preview (Vercel, Netlify). To test a server started inside the job on `localhost`, use the CLI above. The job summary shows the conformance table.
+The first run installs the scanner and Chromium on the runner (about a minute on `ubuntu-latest`). Set `mode: hosted` to send a public URL to the hosted API instead (anonymous limits apply).
 
 | Input | Default | Description |
 |---|---|---|
 | `url` | *required* | URL to scan |
+| `mode` | `local` | `local` (scan on the runner) or `hosted` (hosted API, public URLs only) |
 | `wcag-version` | `2.1` | `2.0`, `2.1` or `2.2` |
 | `wcag-level` | `AA` | `A`, `AA` or `AAA` |
 | `deep-checks` | `true` | Keyboard, reflow, focus, text-spacing, autocomplete and field-contrast tests |
@@ -157,9 +165,13 @@ The Action sends the URL to the hosted scanner, so the site must be publicly rea
 | `threshold` | `0` | Minimum issue score to pass (0-100) |
 | `fail-on-critical` | `false` | Fail if critical issues are found |
 | `fail-on-criteria` | `false` | Fail if any success criterion fails automated checks |
-| `api-url` | hosted API | Point at your own server |
+| `report-dir` | `accesspulse-report` | Local mode: where the reports are written |
+| `report-formats` | `html,json,md` | Local mode: any of `html`, `json`, `md`, `vpat`, `pdf` |
+| `upload-report` | `true` | Local mode: upload the reports as an artifact |
+| `artifact-name` | `accesspulse-report` | Local mode: artifact name (give each scan its own when the Action runs more than once) |
+| `api-url` | hosted API | Hosted mode: point at your own server |
 
-Outputs: `score`, `total-issues`, `critical-count`, `serious-count`, `failing-criteria` (comma-separated ids) and `manual-criteria`.
+Outputs: `score`, `total-issues`, `critical-count`, `serious-count`, `moderate-count`, `minor-count`, `failing-criteria` (comma-separated ids), `manual-criteria`, and `report-dir` (local) or `report-url` (hosted).
 
 ### 4. Self-host
 
