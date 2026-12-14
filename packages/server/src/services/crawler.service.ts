@@ -1,5 +1,5 @@
 import { chromium, Browser, BrowserContext, Cookie } from 'playwright';
-import { Server as SocketServer } from 'socket.io';
+import type { ScanEventSink } from './scan-events.js';
 import { ScanConfig } from '../models/scan.model.js';
 import { PageModel } from '../models/page.model.js';
 import { normalizeUrl, isSameOrigin, shouldSkipUrl, resolveUrl, getUrlPattern } from '../utils/url.utils.js';
@@ -24,7 +24,7 @@ export class CrawlerService {
   private context: BrowserContext | null = null;
   private visited: Set<string> = new Set();
   private queue: Array<{ url: string; depth: number; sourceUrl?: string }> = [];
-  private io: SocketServer | null = null;
+  private io: ScanEventSink | null = null;
   private scanId: string = '';
   private config: ScanConfig | null = null;
   private rootOrigin: string = '';
@@ -33,7 +33,7 @@ export class CrawlerService {
   private readonly MAX_URLS_PER_PATTERN = 3;
   private authCookies: Cookie[] = [];
 
-  async initialize(io: SocketServer): Promise<void> {
+  async initialize(io: ScanEventSink): Promise<void> {
     this.io = io;
     this.browser = await chromium.launch({
       headless: true,

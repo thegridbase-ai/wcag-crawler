@@ -1,6 +1,6 @@
 import { chromium, Browser, BrowserContext, Cookie, Page as PlaywrightPage } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
-import { Server as SocketServer } from 'socket.io';
+import type { ScanEventSink } from './scan-events.js';
 import { ScanConfig } from '../models/scan.model.js';
 import { PageModel, Page } from '../models/page.model.js';
 import { IssueModel, IssueCreate } from '../models/issue.model.js';
@@ -56,14 +56,14 @@ interface ScanPageResult {
 export class ScannerService {
   private browser: Browser | null = null;
   private context: BrowserContext | null = null;
-  private io: SocketServer | null = null;
+  private io: ScanEventSink | null = null;
   private scanId: string = '';
   private config: ScanConfig | null = null;
   private isCancelled: boolean = false;
   private target: WcagTarget = { version: '2.1', level: 'AA' };
   private readingOrderBudget = 0;
 
-  async initialize(io: SocketServer): Promise<void> {
+  async initialize(io: ScanEventSink): Promise<void> {
     this.io = io;
     this.browser = await chromium.launch({
       headless: true,

@@ -3,6 +3,7 @@ import { readFileSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import type { ScanConfig } from '../models/scan.model.js';
+import { logger } from '../utils/logger.js';
 import {
   configHasStoredCredentials,
   redactCredentialText,
@@ -75,7 +76,7 @@ export function initializeDatabase(): void {
   // Defense in depth: scrub any plaintext credentials left in legacy rows.
   cleanupLegacyCredentials();
 
-  console.log('Database initialized successfully');
+  logger.info('Database initialized successfully');
 }
 
 /**
@@ -134,7 +135,7 @@ export function cleanupLegacyCredentials(): void {
     }
   }
   if (cleaned > 0) {
-    console.log(`Redacted legacy credentials in ${cleaned} stored record(s)`);
+    logger.info(`Redacted legacy credentials in ${cleaned} stored record(s)`);
   }
 }
 
