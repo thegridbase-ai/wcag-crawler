@@ -15,8 +15,8 @@
 - Access model: anonymous quick, verified Google user, and exact allowlisted Google admin
 
 ## Current Focus
-- `accesspulse` CLI and the Action's local mode on branch feature/cli. npm publish waits on Can's `npm login` (failed on npm's site 2026-12-14); name `accesspulse` was free. README also documents running the CLI from source, so nothing breaks before the package exists
-- Next: publish `accesspulse` to npm, then launch posts (Show HN, awesome-a11y, W3C list), then guidepup #249
+- `accesspulse` CLI and the Action's local mode on branch feature/cli (PR #2, CI green). `accesspulse@0.1.0` published to npm 2026-12-14 from Can's account `cankilic` (2FA auth-and-writes; publishing asks for a browser 2FA step, so Can runs or confirms each publish). Merging PR #2 to main deploys the Vercel client
+- Next: merge PR #2, then launch posts (Show HN, awesome-a11y, W3C list), then guidepup #249. Later: npm trusted publishing from a release workflow
 - Local auth/ownership implementation is complete; Google OAuth client creation, production env configuration, and coordinated server/client deployment still require explicit approval
 - Commercialization trust baseline: repository license and third-party notices; independent auth/security closure review passed with no blocker/high/medium findings
 
@@ -24,6 +24,7 @@
 - React Router 7.18.1 closes the prior SPA open-redirect/XSS advisories. Audit still reports GHSA-qwww-vcr4-c8h2 (high), which applies to RSC action mode; this BrowserRouter SPA has no RSC/action APIs. `react-router` 8.3.0 is published, but the matching `react-router-dom` release remains 7.18.1, so forcing only the transitive package would be an unsupported mismatch. Keep this documented exception until a compatible `react-router-dom` fix is published.
 
 ## Recent Changes
+- Playwright 1.66 across the workspace: `ubuntu-latest` is Ubuntu 26.04, where Playwright 1.58 cannot install Chromium (1.62+ can). The Render image already resolved the latest 1.x via `npm install` without a lockfile
 - GitHub Action: new default `mode: local` builds the CLI from the action checkout (pnpm 9, `--filter accesspulse`), installs Chromium, scans on the runner (localhost works) and uploads the reports as an artifact; `mode: hosted` keeps the old API flow. The CLI sets the same step outputs, a job summary and annotations when `GITHUB_ACTIONS=true`. `.github/workflows/action-selftest.yml` runs the action against a fixture site on localhost
 - Added `packages/cli` (`accesspulse <url>`): runs crawl, scan, dedup and report locally with an in-memory SQLite DB, plain-line progress on stderr, summary on stdout, html/json/md/vpat/pdf reports, exit codes 0/1/2/130 and the Action's gates (`--threshold`, `--fail-on-critical`, `--fail-on-criteria`). Local runs use the admin network tier so localhost and staging work. Unit + end-to-end tests (local fixture site)
 - Extracted the scan pipeline (`services/scan-pipeline.ts`) and report rendering (`services/report-export.ts`) out of the routes; services take a `ScanEventSink` instead of a Socket.IO server; logger output is redirectable (`setLogWriter`)
