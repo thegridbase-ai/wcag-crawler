@@ -302,7 +302,7 @@ VITE_SOCKET_URL=https://your-server.example
 <details>
 <summary><strong>Server on Render or Railway</strong></summary>
 
-- **Render:** New > Blueprint picks up `render.yaml` (Docker, `packages/server/Dockerfile`). Render's free plan has no persistent disk, so scans are lost whenever the server restarts (after a deploy, or after sleeping when idle); add a disk and point `DATABASE_PATH` at it to keep them.
+- **Render:** New > Blueprint picks up `render.yaml` (Docker, `packages/server/Dockerfile`). It redeploys only when `packages/server` changes. Render's free plan has no persistent disk, so scans are lost whenever the server restarts (after a deploy, or after sleeping when idle); add a disk and point `DATABASE_PATH` at it to keep them. On its 512 MB, the scanner restarts its browser between pages and skips the keyboard, reflow and focus tests on a page when memory runs short, and the report says on how many pages that happened.
 - **Railway:** connect the repo; `railway.toml` points at the Dockerfile.
 
 | Variable | Description | Example |
@@ -310,6 +310,8 @@ VITE_SOCKET_URL=https://your-server.example
 | `CLIENT_URL` | Allowed frontend origins (comma-separated) | `https://wcag.thegridbase.com` |
 | `NODE_ENV` | Environment | `production` |
 | `PORT` | Server port | `3001` |
+| `MAX_BROWSER_CONCURRENCY` | Most pages tested at once | `1` |
+| `MEMORY_LIMIT_MB` | Memory the scanner keeps under; the container's own limit is used when it is lower | `512` |
 </details>
 
 ---
