@@ -1,21 +1,11 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, CheckCircle, XCircle, AlertCircle, MinusCircle, ExternalLink } from 'lucide-react';
+import { skipReasonLabel } from '../../lib/skip-reason';
 import type { PageSummary } from '../../types';
 
 interface PagesListProps {
   pages: PageSummary[];
 }
-
-const skipReasonLabel = (reason?: string | null): string => {
-  if (!reason) return 'Skipped';
-  if (reason === 'auth-gated') return 'Auth required';
-  if (reason === 'non-html') return 'Non-HTML';
-  if (reason === 'error-signature') return 'Error page';
-  if (reason === 'robots') return 'Blocked by robots.txt';
-  if (reason.startsWith('offsite:')) return `Redirects to ${reason.slice(8)}`;
-  if (reason.startsWith('http-')) return `HTTP ${reason.slice(5)}`;
-  return reason;
-};
 
 export function PagesList({ pages }: PagesListProps) {
   const [expanded, setExpanded] = useState(false);

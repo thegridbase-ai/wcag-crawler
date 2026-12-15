@@ -1,67 +1,50 @@
 import { create } from 'zustand';
-import type { Scan, PageSummary } from '../types';
+import { laterStatus, mergePages, type ScanStatus } from '../lib/scan-progress';
+import type { PageSummary, Scan, ScanConfig } from '../types';
+
+interface ScanSnapshot extends Pick<Scan, 'root_url' | 'status' | 'config' | 'started_at' | 'error_message'> {
+  pages?: PageSummary[];
+}
 
 interface ScanState {
-  currentScan: Scan | null;
-  discoveredPages: PageSummary[];
-  scannedCount: number;
-  totalCount: number;
-  percentage: number;
-  status: string;
+  rootUrl: string | null;
+  config: ScanConfig | null;
+  startedAt: string | null;
+  /** null until the server has answered once. */
+  status: ScanStatus | null;
   errorMessage: string | null;
+  pages: PageSummary[];
 
-  setCurrentScan: (scan: Scan | null) => void;
-  addDiscoveredPage: (page: PageSummary) => void;
-  updatePageStatus: (url: string, status: PageSummary['status'], issueCount?: number) => void;
-  updateProgress: (scanned: number, total: number) => void;
-  updateStatus: (status: string) => void;
-  setError: (message: string | null) => void;
+  sync: (scan: ScanSnapshot) => void;
+  updateStatus: (status: ScanStatus, errorMessage?: string) => void;
+  addPage: (page: PageSummary) => void;
+  updatePage: (url: string, change: Partial<PageSummary>) => void;
   reset: () => void;
 }
 
+const EMPTY = { rootUrl: null, config: null, startedAt: null, status: null, errorMessage: null, pages: [] };
+
 export const useScanStore = create<ScanState>((set) => ({
-  currentScan: null,
-  discoveredPages: [],
-  scannedCount: 0,
-  totalCount: 0,
-  percentage: 0,
-  status: 'pending',
-  errorMessage: null,
+  ...EMPTY,
 
-  setCurrentScan: (scan) => set({ currentScan: scan }),
-
-  addDiscoveredPage: (page) =>
+  sync: (scan) =>
     set((state) => ({
-      discoveredPages: [...state.discoveredPages, page],
-      totalCount: state.discoveredPages.length + 1,
+      rootUrl: scan.root_url,
+      config: scan.config,
+      startedAt: scan.started_at,
+      status: laterStatus(state.status, scan.status),
+      errorMessage: scan.error_message ?? state.errorMessage,
+      pages: mergePages(state.pages, scan.pages ?? []),
     })),
 
-  updatePageStatus: (url, status, issueCount) =>
-    set((state) => ({
-      discoveredPages: state.discoveredPages.map((p) =>
-        p.url === url ? { ...p, status, issueCount: issueCount ?? p.issueCount } : p
-      ),
-    })),
+  updateStatus: (status, errorMessage) =>
+    set((state) => ({ status: laterStatus(state.status, status), errorMessage: errorMessage ?? state.errorMessage })),
 
-  updateProgress: (scanned, total) =>
-    set({
-      scannedCount: scanned,
-      totalCount: total,
-      percentage: Math.round((scanned / total) * 100),
-    }),
+  addPage: (page) =>
+    set((state) => ({ pages: mergePages(state.pages, [page]) })),
 
-  updateStatus: (status) => set({ status }),
+  updatePage: (url, change) =>
+    set((state) => ({ pages: state.pages.map((page) => (page.url === url ? { ...page, ...change } : page)) })),
 
-  setError: (message) => set({ errorMessage: message }),
-
-  reset: () =>
-    set({
-      currentScan: null,
-      discoveredPages: [],
-      scannedCount: 0,
-      totalCount: 0,
-      percentage: 0,
-      status: 'pending',
-      errorMessage: null,
-    }),
+  reset: () => set(EMPTY),
 }));
