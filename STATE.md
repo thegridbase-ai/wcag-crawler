@@ -5,6 +5,7 @@
 **Priority:** High
 
 ## Active Decisions
+- Repository visibility is an on/off switch (2026-12-15: going private for a private presentation; the website stays open). Private: Vercel's Hobby plan refuses Git deploys from a private organization repo, so deploy the site with `vercel deploy --prod` from the repo root. Public again: `gh repo edit --visibility public`, set `REPOSITORY_IS_PUBLIC` to true in `packages/client/src/lib/constants.ts`, push to main
 - Monorepo with pnpm workspaces: packages/server (Node.js, Express, Playwright, axe-core) + packages/client (React, Vite, Zustand) + packages/cli (`accesspulse` npm CLI, esbuild bundle of the server scan pipeline)
 - Open-source first. The npm package and self-hosted server stay free and complete
 - Planned paid product: a one-time full report (25/100/500 pages at $29/$79/$149, unvalidated prices). `/pricing` is public and says "Coming soon"; nothing is on sale, no payment provider exists, and visitors still get the full report for free
