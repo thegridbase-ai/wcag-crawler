@@ -8,7 +8,7 @@ import { detectRegionFromSelector, generateFingerprint, DomRegion } from '../uti
 import { resolveSkipReason } from '../utils/audit.utils.js';
 import { logger } from '../utils/logger.js';
 import { getEffectiveBrowserConcurrency } from '../utils/resource-limits.js';
-import { containerMemoryPressure } from '../utils/container-memory.js';
+import { containerMemoryPressure, watchContainerMemory } from '../utils/container-memory.js';
 import { createBrowserNetworkGuard } from '../auth/network-policy.js';
 import { publicNetworkProxy } from '../auth/public-network-proxy.js';
 import { redactCredentialText, redactUrlCredentials } from '../entitlements/redaction.js';
@@ -24,6 +24,9 @@ const DEEP_CHECK_TIMEOUT_MS = 50000;
 // restarted before the next page; above the second, a page gets axe only.
 const RESTART_BROWSER_AT = 0.6;
 const SKIP_DEEP_CHECKS_AT = 0.7;
+// A page can still climb fast (a keyboard walk on a long page went from 70%
+// to the limit in about two seconds), so a watcher closes its tab first.
+const CLOSE_PAGE_AT = 0.82;
 
 function launchBrowser(): Promise<Browser> {
   return chromium.launch({
@@ -205,6 +208,14 @@ export class ScannerService {
       url: safePageUrl,
     });
 
+    // Losing this tab is better than the host restarting the whole server.
+    const memory = { phase: 'loading', closedAt: null as number | null };
+    const stopWatching = watchContainerMemory(CLOSE_PAGE_AT, pressure => {
+      memory.closedAt = Math.round(pressure * 100);
+      logger.warn(`Closing ${safePageUrl}: memory reached ${memory.closedAt}% during ${memory.phase}`);
+      playwrightPage.close().catch(() => {});
+    });
+
     try {
       PageModel.updateStatus(page.id, 'scanning');
 
@@ -244,6 +255,7 @@ export class ScannerService {
       // Run axe-core with the rules for the selected WCAG version and level
       // (e.g. 2.2 AA runs wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22a, wcag22aa).
       const wcagTags = axeTagsFor(this.target);
+      memory.phase = 'axe-core';
 
       const results = await Promise.race([
         new AxeBuilder({ page: playwrightPage })
@@ -297,6 +309,7 @@ export class ScannerService {
         logger.warn(`Skipping deep checks on ${safePageUrl}: memory is low`, { usedPercent: Math.round(pressure * 100) });
       }
       if (this.config?.deepChecks !== false && !lowMemory) {
+        memory.phase = 'the deep checks';
         const readingOrder = this.readingOrderBudget > 0;
         if (readingOrder) this.readingOrderBudget--;
         deep = await Promise.race([
@@ -353,7 +366,9 @@ export class ScannerService {
         regionsFingerprint,
       };
     } catch (error) {
-      const safeError = redactCredentialText((error as Error).message);
+      const safeError = memory.closedAt !== null
+        ? `The page needed more memory than the scanner has, so it was closed during ${memory.phase}.`
+        : redactCredentialText((error as Error).message);
       logger.error(`Failed to scan: ${safePageUrl}`, { error: safeError });
 
       PageModel.updateStatus(page.id, 'error');
@@ -366,6 +381,7 @@ export class ScannerService {
 
       return null;
     } finally {
+      stopWatching();
       await playwrightPage.close();
     }
   }

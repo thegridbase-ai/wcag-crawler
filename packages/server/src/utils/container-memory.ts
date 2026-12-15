@@ -63,3 +63,26 @@ export function containerMemoryPressure(read: () => ContainerMemory | null = rea
   const memory = read();
   return memory ? memory.usedMb / memory.limitMb : null;
 }
+
+/**
+ * Calls onLimit once, as soon as the container's memory reaches the given
+ * share of its limit. Returns a function that stops watching. Does nothing
+ * outside a memory-limited container.
+ */
+export function watchContainerMemory(
+  threshold: number,
+  onLimit: (pressure: number) => void,
+  intervalMs = 200,
+  read: () => number | null = containerMemoryPressure,
+): () => void {
+  if (read() === null) return () => {};
+  const timer = setInterval(() => {
+    const pressure = read();
+    if (pressure !== null && pressure >= threshold) {
+      clearInterval(timer);
+      onLimit(pressure);
+    }
+  }, intervalMs);
+  timer.unref();
+  return () => clearInterval(timer);
+}
