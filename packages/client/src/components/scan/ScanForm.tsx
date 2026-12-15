@@ -6,6 +6,7 @@ import { scanStorage } from '../../lib/storage';
 import { DEFAULT_SCAN_CONFIG, VIEWPORT_PRESETS, WCAG_LEVELS, WCAG_VERSIONS } from '../../lib/constants';
 import type { ScanConfig, WcagLevel, WcagVersion } from '../../types';
 import { useAuth } from '../../contexts/AuthContext';
+import { LARGEST_PAGE_LIMIT, pageLimitFor } from '../../lib/tier-policy';
 import { buyerPack, policyForView, roleForView } from '../../lib/view-as';
 import { scanStartErrorMessage } from '../../lib/scan-start-error';
 import { useServerWarmup } from '../../hooks/useServerWarmup';
@@ -83,7 +84,7 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
   useEffect(() => {
     setConfig(current => ({
       ...current,
-      maxPages: policy.maxPages,
+      maxPages: policy.defaultPages,
       maxDepth: policy.maxDepth,
       concurrency: policy.concurrency,
     }));
@@ -91,7 +92,7 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
       setAuthEnabled(false);
       setAuthFields({ loginUrl: '', username: '', password: '' });
     }
-  }, [policy.allowAuthentication, policy.concurrency, policy.maxDepth, policy.maxPages]);
+  }, [policy.allowAuthentication, policy.concurrency, policy.maxDepth, policy.defaultPages]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -114,6 +115,7 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
     try {
       const finalConfig = {
         ...config,
+        maxPages: pageLimitFor(policy, config.maxPages),
         authentication: policy.allowAuthentication && authEnabled && authFields.username
           ? {
               authType,
@@ -139,8 +141,11 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
   };
 
   const errorId = `${ids}-error`;
-  const limitText = policy.maxPages === null
-    ? `Admin scan covers unlimited pages and ${policy.maxDepth} levels deep.`
+  const pageLimit = pageLimitFor(policy, config.maxPages);
+  const limitText = pageLimit === null
+    ? 'No page limit. A large site can take hours, and every other scan waits until it ends.'
+    : policy.maxPages === null
+    ? `Admin scan covers up to ${pageLimit} ${pageLimit === 1 ? 'page' : 'pages'} and ${policy.maxDepth} levels deep. Change it in Advanced options.`
     : `${buyerPack(viewAs) ? 'Your full report' : role === 'anonymous' ? 'Anonymous scan' : 'Signed-in scan'} covers up to ${policy.maxPages} pages and ${policy.maxDepth} levels deep.`;
 
   return (
@@ -260,13 +265,35 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
               </div>
               <p id={`${ids}-pages-hint`} className="hint mb-2">
                 {policy.maxPages === null
-                  ? 'How many pages to test'
+                  ? `How many pages to test, from 1 to ${LARGEST_PAGE_LIMIT}`
                   : `How many pages to test, up to ${policy.maxPages}${role === 'anonymous' && !viewAs ? ' (50 when signed in)' : ''}`}
               </p>
               {policy.maxPages === null ? (
-                <div className="row-compact justify-between bg-tile">
-                  <span className="text-foreground-muted">Page limit</span>
-                  <span className="font-semibold">Unlimited</span>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <input
+                    id={`${ids}-pages`}
+                    type="number"
+                    inputMode="numeric"
+                    min="1"
+                    max={LARGEST_PAGE_LIMIT}
+                    disabled={config.maxPages === null}
+                    value={config.maxPages ?? ''}
+                    aria-describedby={`${ids}-pages-hint`}
+                    onChange={(e) => setConfig({ ...config, maxPages: e.target.value === '' ? undefined : Number(e.target.value) })}
+                    onBlur={() => setConfig(current => ({ ...current, maxPages: pageLimitFor(policy, current.maxPages) }))}
+                    className="input max-w-[110px] disabled:opacity-50"
+                  />
+                  <label className="flex cursor-pointer items-center gap-1">
+                    <span className="hit-32">
+                      <input
+                        type="checkbox"
+                        checked={config.maxPages === null}
+                        onChange={(e) => setConfig({ ...config, maxPages: e.target.checked ? null : policy.defaultPages })}
+                        className="checkbox"
+                      />
+                    </span>
+                    No limit
+                  </label>
                 </div>
               ) : (
                 <input

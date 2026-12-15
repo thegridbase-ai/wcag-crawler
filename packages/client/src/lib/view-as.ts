@@ -46,6 +46,6 @@ export function roleForView(role: AccessRole, viewAs: ViewAs | null): AccessRole
 
 export function policyForView(role: AccessRole, viewAs: ViewAs | null): ClientTierPolicy {
   const pack = role === 'admin' ? buyerPack(viewAs) : undefined;
-  if (pack) return { maxPages: pack.pages, maxDepth: 5, concurrency: 2, allowAuthentication: false };
+  if (pack) return { maxPages: pack.pages, defaultPages: pack.pages, maxDepth: 5, concurrency: 2, allowAuthentication: false };
   return clientPolicyForRole(roleForView(role, viewAs));
 }
