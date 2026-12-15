@@ -49,8 +49,8 @@ importers:
   packages/cli:
     dependencies:
       '@axe-core/playwright':
-        specifier: ^4.8.4
-        version: 4.11.1(playwright-core@1.66.0)
+        specifier: ^4.14.1
+        version: 4.14.1(playwright-core@1.66.0)
       '@guidepup/virtual-screen-reader':
         specifier: ^0.33.0
         version: 0.33.0
@@ -147,8 +147,8 @@ importers:
   packages/server:
     dependencies:
       '@axe-core/playwright':
-        specifier: ^4.8.4
-        version: 4.11.1(playwright-core@1.66.0)
+        specifier: ^4.14.1
+        version: 4.14.1(playwright-core@1.66.0)
       '@guidepup/virtual-screen-reader':
         specifier: ^0.33.0
         version: 0.33.0
@@ -217,8 +217,9 @@ packages:
     resolution: {integrity: sha512-UrcABB+4bUrFABwbluTIBErXwvbsU/V7TZWfmbgJfbkwiBuziS9gxdODUyuiecfdGQ85jglMW6juS3+z5TsKLw==}
     engines: {node: '>=10'}
 
-  '@axe-core/playwright@4.11.1':
-    resolution: {integrity: sha512-mKEfoUIB1MkVTht0BGZFXtSAEKXMJoDkyV5YZ9jbBmZCcWDz71tegNsdTkIN8zc/yMi5Gm2kx7Z5YQ9PfWNAWw==}
+  '@axe-core/playwright@4.14.1':
+    resolution: {integrity: sha512-cSN1ijrWLnlOof22sPN4RtWGSoPpt7GzOVyOKomyhnPsy1fPNoRdBiJAUziuCRs8KoK50kKufiMUFt7itAuwOg==}
+    engines: {node: '>=22.12.0'}
     peerDependencies:
       playwright-core: '>= 1.0.0'
 
@@ -1481,8 +1482,8 @@ packages:
     peerDependencies:
       postcss: ^8.1.0
 
-  axe-core@4.11.1:
-    resolution: {integrity: sha512-BASOg+YwO2C+346x3LZOeoovTIoTrRqEsqMa6fmfAV0P+U9mFr9NsyOEpiYvFjbc64NMrSswhV50WdXzdb/Z5A==}
+  axe-core@4.14.1:
+    resolution: {integrity: sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==}
     engines: {node: '>=4'}
 
   axios@1.18.1:
@@ -3265,9 +3266,9 @@ snapshots:
 
   '@alloc/quick-lru@5.2.0': {}
 
-  '@axe-core/playwright@4.11.1(playwright-core@1.66.0)':
+  '@axe-core/playwright@4.14.1(playwright-core@1.66.0)':
     dependencies:
-      axe-core: 4.11.1
+      axe-core: 4.14.1
       playwright-core: 1.66.0
 
   '@babel/code-frame@7.29.0':
@@ -4295,7 +4296,7 @@ snapshots:
       postcss: 8.5.6
       postcss-value-parser: 4.2.0
 
-  axe-core@4.11.1: {}
+  axe-core@4.14.1: {}
 
   axios@1.18.1:
     dependencies:

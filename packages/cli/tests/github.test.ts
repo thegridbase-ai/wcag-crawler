@@ -67,7 +67,8 @@ describe('GitHub Actions integration', () => {
   it('writes a job summary with the failing criteria table and the result', () => {
     const markdown = formatJobSummary(report, failed);
     expect(markdown).toContain('## AccessPulse: WCAG 2.2 Level AA');
-    expect(markdown).toContain('| Score | **64/100** |');
+    expect(markdown).toContain('| Site | Pages tested | Score | Issues |');
+    expect(markdown).toContain('| **64/100** |');
     expect(markdown).toContain('| Critical | 2 | 1 |');
     expect(markdown).toContain('| 4.1.2 Name, Role, Value | `button-name`, `label` | 4 |');
     expect(markdown).toContain('20 criteria still need a person to test them');

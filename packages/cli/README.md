@@ -54,7 +54,7 @@ Exit codes: `0` passed, `1` a failure condition was met, `2` the scan could not 
 - run: npm start &                # or any server your job starts
 - run: npx --yes wait-on http://localhost:3000
 - run: npx accesspulse http://localhost:3000 --fail-on-criteria --format html,json,md
-- uses: actions/upload-artifact@v4
+- uses: actions/upload-artifact@v7
   if: always()
   with:
     name: accessibility-report
