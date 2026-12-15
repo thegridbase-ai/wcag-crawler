@@ -1,4 +1,4 @@
-import { chromium, Browser, BrowserContext, Cookie, Page as PlaywrightPage } from 'playwright';
+import { chromium, Browser, BrowserContext, BrowserContextOptions, Cookie, Page as PlaywrightPage } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 import type { ScanEventSink } from './scan-events.js';
 import { ScanConfig } from '../models/scan.model.js';
@@ -8,6 +8,7 @@ import { detectRegionFromSelector, generateFingerprint, DomRegion } from '../uti
 import { resolveSkipReason } from '../utils/audit.utils.js';
 import { logger } from '../utils/logger.js';
 import { getEffectiveBrowserConcurrency } from '../utils/resource-limits.js';
+import { containerMemoryPressure } from '../utils/container-memory.js';
 import { createBrowserNetworkGuard } from '../auth/network-policy.js';
 import { publicNetworkProxy } from '../auth/public-network-proxy.js';
 import { redactCredentialText, redactUrlCredentials } from '../entitlements/redaction.js';
@@ -19,6 +20,21 @@ import { PageCheckModel, type PageCheckData } from '../models/page-check.model.j
 /** Pages that get the simulated screen reader pass (it is slower and only a preview). */
 const READING_ORDER_PAGE_LIMIT = 10;
 const DEEP_CHECK_TIMEOUT_MS = 50000;
+// Shares of the container memory limit. Above the first, the browser is
+// restarted before the next page; above the second, a page gets axe only.
+const RESTART_BROWSER_AT = 0.6;
+const SKIP_DEEP_CHECKS_AT = 0.7;
+
+function launchBrowser(): Promise<Browser> {
+  return chromium.launch({
+    headless: true,
+    args: [
+      '--no-sandbox',
+      '--disable-setuid-sandbox',
+      '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
+    ],
+  });
+}
 
 interface AxeResultGroup {
   id: string;
@@ -56,6 +72,8 @@ interface ScanPageResult {
 export class ScannerService {
   private browser: Browser | null = null;
   private context: BrowserContext | null = null;
+  private contextOptions: BrowserContextOptions = {};
+  private cookies: Cookie[] | undefined;
   private io: ScanEventSink | null = null;
   private scanId: string = '';
   private config: ScanConfig | null = null;
@@ -65,14 +83,7 @@ export class ScannerService {
 
   async initialize(io: ScanEventSink): Promise<void> {
     this.io = io;
-    this.browser = await chromium.launch({
-      headless: true,
-      args: [
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
-        '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
-      ],
-    });
+    this.browser = await launchBrowser();
     logger.info('Scanner browser launched');
   }
 
@@ -87,13 +98,7 @@ export class ScannerService {
     this.target = resolveTarget(config);
     this.readingOrderBudget = READING_ORDER_PAGE_LIMIT;
 
-    const contextOptions: {
-      viewport: { width: number; height: number };
-      userAgent: string;
-      httpCredentials?: { username: string; password: string };
-      proxy?: { server: string };
-      serviceWorkers: 'block';
-    } = {
+    const contextOptions: BrowserContextOptions = {
       viewport: config.viewport,
       userAgent: 'A11yCrawler/1.0 (WCAG Accessibility Scanner)',
       serviceWorkers: 'block',
@@ -112,14 +117,10 @@ export class ScannerService {
       contextOptions.proxy = { server: await publicNetworkProxy.url() };
     }
 
-    this.context = await this.browser.newContext(contextOptions);
-    if (config.entitlementTier !== 'admin') {
-      await this.context.route('**/*', createBrowserNetworkGuard());
-    }
-
-    // Inject authentication cookies from crawler session (for form-based auth)
+    this.contextOptions = contextOptions;
+    this.cookies = cookies;
+    this.context = await this.openContext();
     if (cookies && cookies.length > 0) {
-      await this.context.addCookies(cookies);
       logger.info('Injected authentication cookies into scanner context', { count: cookies.length });
     }
 
@@ -137,6 +138,7 @@ export class ScannerService {
 
     // Process pages in batches
     for (let i = 0; i < pages.length && !this.isCancelled; i += concurrency) {
+      if (i > 0) await this.relieveMemoryPressure();
       const batch = pages.slice(i, i + concurrency);
       await Promise.all(batch.map(page => this.scanPage(page)));
 
@@ -160,6 +162,35 @@ export class ScannerService {
     this.context = null;
 
     logger.info(`Scan complete: ${scannedCount} pages scanned`, { scanId });
+  }
+
+  /** A browser context with the scan's options, network guard and login cookies. */
+  private async openContext(): Promise<BrowserContext> {
+    const context = await this.browser!.newContext(this.contextOptions);
+    if (this.config?.entitlementTier !== 'admin') {
+      await context.route('**/*', createBrowserNetworkGuard());
+    }
+    if (this.cookies && this.cookies.length > 0) {
+      await context.addCookies(this.cookies);
+    }
+    return context;
+  }
+
+  /**
+   * A small host (Render Free has 512 MB for the server and the browser) is
+   * restarted when the container runs out of memory, which loses every scan.
+   * Restarting the browser between pages returns what earlier pages left
+   * behind.
+   */
+  private async relieveMemoryPressure(): Promise<void> {
+    const pressure = containerMemoryPressure();
+    if (pressure === null || pressure < RESTART_BROWSER_AT) return;
+    logger.warn('Memory is high, restarting the scanner browser', { usedPercent: Math.round(pressure * 100) });
+    await this.context?.close().catch(() => {});
+    await this.browser?.close().catch(() => {});
+    this.browser = await launchBrowser();
+    this.context = await this.openContext();
+    logger.info('Scanner browser restarted', { usedPercent: Math.round((containerMemoryPressure() ?? 0) * 100) });
   }
 
   private async scanPage(page: Page): Promise<ScanPageResult | null> {
@@ -255,7 +286,12 @@ export class ScannerService {
 
       // Checks beyond axe-core: keyboard walk, focus, reflow, text spacing, autocomplete, field contrast.
       let deep: DeepCheckResult | null = null;
-      if (this.config?.deepChecks !== false) {
+      const pressure = containerMemoryPressure();
+      const lowMemory = pressure !== null && pressure >= SKIP_DEEP_CHECKS_AT;
+      if (this.config?.deepChecks !== false && lowMemory) {
+        logger.warn(`Skipping deep checks on ${safePageUrl}: memory is low`, { usedPercent: Math.round(pressure * 100) });
+      }
+      if (this.config?.deepChecks !== false && !lowMemory) {
         const readingOrder = this.readingOrderBudget > 0;
         if (readingOrder) this.readingOrderBudget--;
         deep = await Promise.race([
