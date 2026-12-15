@@ -249,38 +249,50 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
         <div id={`${ids}-advanced`} className="inset mt-4 space-y-6">
           <div className="grid gap-6 sm:grid-cols-2">
             <div>
-              <label htmlFor={`${ids}-pages`} className="label">Max pages</label>
-              <p id={`${ids}-pages-hint`} className="hint mb-2">Maximum number of pages to scan</p>
+              <div className="flex items-baseline justify-between gap-3">
+                <label htmlFor={`${ids}-pages`} className="label">Max pages</label>
+                {policy.maxPages !== null && (
+                  <output htmlFor={`${ids}-pages`} className="text-meta font-semibold text-ink tabular-nums">
+                    {config.maxPages} {config.maxPages === 1 ? 'page' : 'pages'}
+                  </output>
+                )}
+              </div>
+              <p id={`${ids}-pages-hint`} className="hint mb-2">
+                {policy.maxPages === null
+                  ? 'How many pages to test'
+                  : `How many pages to test, up to ${policy.maxPages}${role === 'anonymous' ? ' (50 when signed in)' : ''}`}
+              </p>
               {policy.maxPages === null ? (
                 <div className="row-compact justify-between bg-tile">
                   <span className="text-foreground-muted">Page limit</span>
                   <span className="font-semibold">Unlimited</span>
                 </div>
               ) : (
-                <>
-                  <input
-                    id={`${ids}-pages`}
-                    type="range"
-                    min="10"
-                    max={policy.maxPages}
-                    step="10"
-                    value={config.maxPages ?? 10}
-                    aria-describedby={`${ids}-pages-hint`}
-                    onChange={(e) => setConfig({ ...config, maxPages: parseInt(e.target.value) })}
-                    className="w-full accent-[#121212]"
-                  />
-                  <div className="mt-1 flex justify-between text-meta text-foreground-muted">
-                    <span>10</span>
-                    <span className="font-semibold text-ink">{config.maxPages}</span>
-                    <span>{policy.maxPages}</span>
-                  </div>
-                </>
+                <input
+                  id={`${ids}-pages`}
+                  type="range"
+                  min="1"
+                  max={policy.maxPages}
+                  step="1"
+                  value={config.maxPages ?? policy.maxPages}
+                  aria-describedby={`${ids}-pages-hint`}
+                  aria-valuetext={`${config.maxPages} ${config.maxPages === 1 ? 'page' : 'pages'}`}
+                  onChange={(e) => setConfig({ ...config, maxPages: parseInt(e.target.value) })}
+                  className="w-full accent-[#121212]"
+                />
               )}
             </div>
 
             <div>
-              <label htmlFor={`${ids}-depth`} className="label">Max depth</label>
-              <p id={`${ids}-depth-hint`} className="hint mb-2">How many links deep to crawl from the start page</p>
+              <div className="flex items-baseline justify-between gap-3">
+                <label htmlFor={`${ids}-depth`} className="label">Max depth</label>
+                <output htmlFor={`${ids}-depth`} className="text-meta font-semibold text-ink tabular-nums">
+                  {config.maxDepth} {config.maxDepth === 1 ? 'level' : 'levels'}
+                </output>
+              </div>
+              <p id={`${ids}-depth-hint`} className="hint mb-2">
+                How many links deep to follow from the start page, up to {policy.maxDepth}
+              </p>
               <input
                 id={`${ids}-depth`}
                 type="range"
@@ -288,14 +300,10 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
                 max={policy.maxDepth}
                 value={config.maxDepth}
                 aria-describedby={`${ids}-depth-hint`}
+                aria-valuetext={`${config.maxDepth} ${config.maxDepth === 1 ? 'level' : 'levels'}`}
                 onChange={(e) => setConfig({ ...config, maxDepth: parseInt(e.target.value) })}
                 className="w-full accent-[#121212]"
               />
-              <div className="mt-1 flex justify-between text-meta text-foreground-muted">
-                <span>1</span>
-                <span className="font-semibold text-ink">{config.maxDepth}</span>
-                <span>{policy.maxDepth}</span>
-              </div>
             </div>
           </div>
 

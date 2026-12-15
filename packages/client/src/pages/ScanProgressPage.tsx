@@ -11,7 +11,6 @@ import type { ScanCompleteEvent, ScanConfig } from '../types';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 export function ScanProgressPage() {
-  useDocumentTitle('Scan in progress');
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { onEvent } = useSocket();
@@ -19,6 +18,8 @@ export function ScanProgressPage() {
   const [config, setConfig] = useState<ScanConfig | null>(null);
   const [missing, setMissing] = useState(false);
   const missingRef = useRef(false);
+  const heading = missing ? 'Scan not found' : status === 'failed' ? 'Scan failed' : 'Scan in progress';
+  useDocumentTitle(heading);
 
   useEffect(() => {
     if (!id) return;
@@ -88,7 +89,7 @@ export function ScanProgressPage() {
           <ArrowLeft className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
         </button>
         <div className="min-w-0 flex-[1_1_240px]">
-          <h1 className="text-section-heading">{missing ? 'Scan not found' : 'Scan in progress'}</h1>
+          <h1 className="text-section-heading">{heading}</h1>
           {config && (
             <p className="mt-1 flex flex-wrap gap-2">
               <span className="tag tone-neutral">
