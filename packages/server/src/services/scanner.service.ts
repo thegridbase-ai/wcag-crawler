@@ -69,13 +69,6 @@ interface AxeViolation {
   }>;
 }
 
-interface ScanPageResult {
-  url: string;
-  issueCount: number;
-  issues: IssueCreate[];
-  regionsFingerprint: Record<string, string>;
-}
-
 export class ScannerService {
   private browser: Browser | null = null;
   private context: BrowserContext | null = null;
@@ -147,7 +140,13 @@ export class ScannerService {
     for (let i = 0; i < pages.length && !this.isCancelled; i += concurrency) {
       if (i > 0) await this.relieveMemoryPressure();
       const batch = pages.slice(i, i + concurrency);
-      await Promise.all(batch.map(page => this.scanPage(page)));
+      const finished = await Promise.all(batch.map(page => this.scanPage(page)));
+      // A page usually fails because the browser was slow or short of memory, so it gets one more try in a fresh one.
+      for (const page of batch.filter((_, index) => !finished[index])) {
+        if (this.isCancelled) break;
+        await this.restartBrowser();
+        await this.scanPage(page, true);
+      }
 
       scannedCount += batch.length;
       const percentage = Math.round((scannedCount / totalPages) * 100);
@@ -191,8 +190,15 @@ export class ScannerService {
    */
   private async relieveMemoryPressure(): Promise<void> {
     const pressure = containerMemoryPressure();
-    if (pressure === null || pressure < RESTART_BROWSER_AT) return;
-    logger.warn('Memory is high, restarting the scanner browser', { usedPercent: Math.round(pressure * 100) });
+    const crashed = !this.browser?.isConnected();
+    if (!crashed && (pressure === null || pressure < RESTART_BROWSER_AT)) return;
+    logger.warn(crashed ? 'The scanner browser is gone, starting a new one' : 'Memory is high, restarting the scanner browser', {
+      usedPercent: Math.round((pressure ?? 0) * 100),
+    });
+    await this.restartBrowser();
+  }
+
+  private async restartBrowser(): Promise<void> {
     await this.context?.close().catch(() => {});
     await this.browser?.close().catch(() => {});
     this.browser = await launchBrowser();
@@ -200,7 +206,8 @@ export class ScannerService {
     logger.info('Scanner browser restarted', { usedPercent: Math.round((containerMemoryPressure() ?? 0) * 100) });
   }
 
-  private async scanPage(page: Page): Promise<ScanPageResult | null> {
+  /** Returns false when the page failed and is worth another try. */
+  private async scanPage(page: Page, lastTry = false): Promise<boolean> {
     const playwrightPage = await this.context!.newPage();
     const safePageUrl = redactUrlCredentials(page.url);
     // Per-page timeout: skip page if it takes too long
@@ -246,7 +253,7 @@ export class ScannerService {
           httpStatus,
         });
         await playwrightPage.close();
-        return null;
+        return true;
       }
 
       // Give page a moment to finish loading dynamic content
@@ -364,16 +371,15 @@ export class ScannerService {
 
       logger.info(`Scanned: ${safePageUrl}`, { issueCount: issues.length });
 
-      return {
-        url: safePageUrl,
-        issueCount: issues.length,
-        issues,
-        regionsFingerprint,
-      };
+      return true;
     } catch (error) {
       const safeError = memory.closedAt !== null
         ? `The page needed more memory than the scanner has, so it was closed during ${memory.phase}.`
         : redactCredentialText((error as Error).message);
+      if (!lastTry && !this.isCancelled) {
+        logger.warn(`Trying ${safePageUrl} again in a fresh browser`, { error: safeError });
+        return false;
+      }
       logger.error(`Failed to scan: ${safePageUrl}`, { error: safeError });
 
       PageModel.updateStatus(page.id, 'error');
@@ -384,7 +390,7 @@ export class ScannerService {
         error: safeError,
       });
 
-      return null;
+      return true;
     } finally {
       stopWatching();
       await playwrightPage.close();

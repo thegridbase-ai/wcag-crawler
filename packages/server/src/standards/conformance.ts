@@ -74,6 +74,8 @@ export interface SiteChecks {
 export interface ConformanceReport {
   target: WcagTarget & { label: string };
   pagesTested: number;
+  /** Pages that were meant to be tested but failed to load or ran out of memory. */
+  pagesFailed: number;
   checksRun: Record<string, number>;
   counts: Record<CriterionStatus, number>;
   verdict: 'fails' | 'no-automated-failures' | 'not-tested';
@@ -195,6 +197,7 @@ export function buildConformance(
   pages: ConformancePageInput[],
   issues: ConformanceIssueInput[],
   checks: PageCheckRow[],
+  pagesFailed = 0,
 ): ConformanceReport {
   const urlById = new Map(pages.map(p => [p.id, p.url]));
   const scopedChecks = checks.filter(c => urlById.has(c.page_id));
@@ -362,9 +365,14 @@ export function buildConformance(
     verdictText = `No automated failures against ${describeTarget(target)}. ${counts.review + counts.manual} criteria still need human review before any conformance claim.`;
   }
 
+  if (pagesTested > 0 && pagesFailed > 0) {
+    verdictText += ` ${pagesFailed} of ${pagesTested + pagesFailed} pages could not be tested, so this result is incomplete.`;
+  }
+
   return {
     target: { ...target, label: describeTarget(target) },
     pagesTested,
+    pagesFailed,
     checksRun,
     counts,
     verdict,

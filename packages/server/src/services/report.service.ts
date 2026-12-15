@@ -128,7 +128,9 @@ export class ReportService {
 
     const checks = PageCheckModel.findByScanId(scanId);
     const testedPages = pages.filter(p => p.status === 'complete');
-    const conformance = buildConformance(resolveTarget(scan.config), testedPages, issues, checks);
+    const conformance = buildConformance(
+      resolveTarget(scan.config), testedPages, issues, checks, pages.filter(p => p.status === 'error').length,
+    );
     const checkByPage = new Map(checks.map(row => [row.page_id, row.data]));
     const pageInsights: PageInsight[] = testedPages
       .filter(p => checkByPage.has(p.id))

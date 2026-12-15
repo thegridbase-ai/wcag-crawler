@@ -174,6 +174,8 @@ export interface CriterionResult {
 export interface ConformanceReport {
   target: { version: WcagVersion; level: WcagLevel; label: string };
   pagesTested: number;
+  /** Missing on reports from older servers. */
+  pagesFailed?: number;
   checksRun: Record<string, number>;
   counts: Record<CriterionStatus, number>;
   verdict: 'fails' | 'no-automated-failures' | 'not-tested';

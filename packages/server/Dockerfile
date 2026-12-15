@@ -73,6 +73,9 @@ RUN mkdir -p /app/data
 # Set environment variables
 ENV NODE_ENV=production
 ENV DATABASE_PATH=/app/data/wcag-crawler.db
+# glibc otherwise keeps a separate heap per thread and returns little of it,
+# which on a 512 MB host cost about 100 MB and whole pages of a scan.
+ENV MALLOC_ARENA_MAX=2
 
 # Note: Railway provides PORT dynamically, don't hardcode it
 

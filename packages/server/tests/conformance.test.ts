@@ -58,6 +58,15 @@ describe('buildConformance', () => {
     expect(report.counts.fail).toBe(1);
   });
 
+  it('says the result is incomplete when pages could not be tested', () => {
+    const target = { version: '2.1', level: 'AA' } as const;
+    const partial = buildConformance(target, pages, [], [row('p1'), row('p2')], 5);
+    expect(partial.pagesFailed).toBe(5);
+    expect(partial.verdictText).toContain('5 of 7 pages could not be tested, so this result is incomplete.');
+    expect(buildConformance(target, pages, [], [row('p1'), row('p2')]).verdictText).not.toContain('incomplete');
+    expect(buildConformance(target, [], [], [], 5).verdictText).toMatch(/^No pages were tested/);
+  });
+
   it('keeps form criteria in scope when fields exist', () => {
     const report = buildConformance({ version: '2.1', level: 'AA' }, pages,
       [], [row('p1', { inventory: inventory({ formControls: 3 }) }), row('p2')]);
