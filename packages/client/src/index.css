@@ -244,6 +244,15 @@
   }
   .btn-dark:hover:not(:disabled), .btn-danger:hover:not(:disabled) { filter: brightness(0.93); }
 
+  .btn-stop {
+    background: rgb(var(--dark-btn));
+    color: #fff;
+    height: 46px;
+    padding: 0 22px;
+    font-weight: 700;
+  }
+  .btn-stop:hover:not(:disabled) { background: rgb(59 57 53); }
+
   .btn-line, .btn-secondary {
     @apply bg-transparent text-ink border border-control;
   }
@@ -491,6 +500,31 @@
     height: 118px;
   }
 
+  /* ---- Live scan bar ---- */
+  .scan-bar {
+    @apply relative overflow-hidden rounded-full;
+    height: 16px;
+    background: rgba(18, 18, 18, 0.16);
+  }
+  .scan-bar > span {
+    @apply absolute inset-y-0 left-0 overflow-hidden rounded-full bg-ink;
+    min-width: 16px;
+    transition: width 0.6s ease;
+  }
+  .scan-bar.is-running > span::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(198, 243, 94, 0.6), transparent);
+    animation: scan-sheen 1.6s linear infinite;
+  }
+  .scan-bar.is-open-ended > span { width: 30%; }
+  .scan-bar.is-open-ended.is-running > span { animation: scan-slide 1.8s ease-in-out infinite alternate; }
+  .pulse-run {
+    stroke-dasharray: 34 66;
+    animation: pulse-run 1.5s linear infinite;
+  }
+
   /* ---- Toast ---- */
   .toast {
     @apply fixed left-1/2 -translate-x-1/2 rounded-full bg-ink text-tile;
@@ -521,8 +555,27 @@
   to { transform: rotate(360deg); }
 }
 
+@keyframes scan-sheen {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+@keyframes scan-slide {
+  from { left: 0; }
+  to { left: 70%; }
+}
+
+@keyframes pulse-run {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .spin, .spin-slow, .animate-spin { animation: none !important; }
+  .scan-bar > span { transition: none; }
+  .scan-bar > span, .scan-bar > span::after, .pulse-run { animation: none !important; }
+  .scan-bar > span::after { display: none; }
+  .pulse-run { stroke-dasharray: none; }
   .toast { transition: none; }
 }
 
