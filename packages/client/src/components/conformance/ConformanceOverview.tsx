@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { STATUS_META } from '../../lib/constants';
+import { pagesMissingDeepChecks } from '../../lib/deep-checks';
 import type { ConformanceReport, CriterionStatus } from '../../types';
 
 const ORDER: CriterionStatus[] = ['fail', 'review', 'pass', 'manual', 'na'];
@@ -33,9 +34,8 @@ export function ConformanceOverview({
   deepChecksRequested?: boolean;
 }) {
   const total = conformance.criteria.length;
-  // Every page that finished the deep checks has an inventory.
   const deepMissing = deepChecksRequested
-    ? Math.max(0, conformance.pagesTested - (conformance.checksRun.inventory ?? 0))
+    ? pagesMissingDeepChecks(conformance.pagesTested, conformance.checksRun)
     : 0;
   const tested = conformance.counts.fail + conformance.counts.review + conformance.counts.pass;
   const coverage = total ? Math.round((tested / total) * 100) : 0;
