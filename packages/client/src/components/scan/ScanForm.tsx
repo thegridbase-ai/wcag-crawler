@@ -6,7 +6,7 @@ import { scanStorage } from '../../lib/storage';
 import { DEFAULT_SCAN_CONFIG, VIEWPORT_PRESETS, WCAG_LEVELS, WCAG_VERSIONS } from '../../lib/constants';
 import type { ScanConfig, WcagLevel, WcagVersion } from '../../types';
 import { useAuth } from '../../contexts/AuthContext';
-import { clientPolicyForRole } from '../../lib/tier-policy';
+import { buyerPack, policyForView, roleForView } from '../../lib/view-as';
 import { scanStartErrorMessage } from '../../lib/scan-start-error';
 import { useServerWarmup } from '../../hooks/useServerWarmup';
 
@@ -54,8 +54,9 @@ function Segmented<T extends string>({
 
 export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
   const navigate = useNavigate();
-  const { role } = useAuth();
-  const policy = clientPolicyForRole(role);
+  const { role: accountRole, viewAs } = useAuth();
+  const role = roleForView(accountRole, viewAs);
+  const policy = policyForView(accountRole, viewAs);
   const ids = useId();
   const location = useLocation();
   const [url, setUrl] = useState(() => (location.state as { url?: string } | null)?.url ?? '');
@@ -140,14 +141,14 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
   const errorId = `${ids}-error`;
   const limitText = policy.maxPages === null
     ? `Admin scan covers unlimited pages and ${policy.maxDepth} levels deep.`
-    : `${role === 'anonymous' ? 'Anonymous' : 'Signed-in'} scan covers up to ${policy.maxPages} pages and ${policy.maxDepth} levels deep.`;
+    : `${buyerPack(viewAs) ? 'Your full report' : role === 'anonymous' ? 'Anonymous scan' : 'Signed-in scan'} covers up to ${policy.maxPages} pages and ${policy.maxDepth} levels deep.`;
 
   return (
     <form onSubmit={handleSubmit} noValidate className="text-left">
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <label htmlFor={`${ids}-url`} className="sr-only">Website address to scan</label>
-          <div className="flex h-[46px] min-w-0 flex-1 items-center rounded-full border border-control bg-field px-4 transition-colors hover:border-ink focus-within:border-ink focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink">
+          <div className="flex h-[46px] min-w-0 items-center rounded-full sm:flex-1 border border-control bg-field px-4 transition-colors hover:border-ink focus-within:border-ink focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink">
             <Globe className="h-5 w-5 flex-shrink-0 text-foreground-muted" strokeWidth={1.8} aria-hidden="true" />
             <input
               id={`${ids}-url`}
@@ -260,7 +261,7 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
               <p id={`${ids}-pages-hint`} className="hint mb-2">
                 {policy.maxPages === null
                   ? 'How many pages to test'
-                  : `How many pages to test, up to ${policy.maxPages}${role === 'anonymous' ? ' (50 when signed in)' : ''}`}
+                  : `How many pages to test, up to ${policy.maxPages}${role === 'anonymous' && !viewAs ? ' (50 when signed in)' : ''}`}
               </p>
               {policy.maxPages === null ? (
                 <div className="row-compact justify-between bg-tile">

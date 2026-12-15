@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { ScanForm } from './ScanForm';
 import { AuthContext } from '../../contexts/AuthContext';
+import type { ViewAs } from '../../lib/view-as';
 import type { EntitlementTier } from '../../types';
 
 function render(props: { defaultShowAdvanced?: boolean } = {}) {
@@ -13,12 +14,14 @@ function render(props: { defaultShowAdvanced?: boolean } = {}) {
   );
 }
 
-function renderAs(role: EntitlementTier, props: { defaultShowAdvanced?: boolean } = {}) {
+function renderAs(role: EntitlementTier, props: { defaultShowAdvanced?: boolean } = {}, viewAs: ViewAs = 'admin') {
   return renderToStaticMarkup(
     <AuthContext.Provider
       value={{
         state: { authenticated: role !== 'anonymous', role },
         role,
+        viewAs: role === 'admin' ? viewAs : null,
+        setViewAs: () => {},
         loading: false,
         configured: false,
         googleReady: false,
@@ -103,5 +106,14 @@ describe('ScanForm admin unlimited', () => {
     expect(markup).toMatch(/unlimited/i);
     // The depth slider is still present and capped at 5.
     expect(markup).toMatch(/max="5"/);
+  });
+});
+
+describe('ScanForm in the admin test mode', () => {
+  it('shows the limits of the version being viewed', () => {
+    const visitor = renderAs('admin', {}, 'visitor');
+    expect(visitor).toMatch(/up to 10 pages/i);
+    expect(visitor).not.toMatch(/unlimited/i);
+    expect(renderAs('admin', {}, 'buyer-100')).toMatch(/Your full report covers up to 100 pages/i);
   });
 });

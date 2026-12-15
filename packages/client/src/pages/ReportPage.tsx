@@ -1,9 +1,12 @@
 import { useEffect, useState, useMemo, useRef, type KeyboardEvent } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Download, Loader2, RefreshCw, Filter, ChevronDown, FileText, FileDown, Wrench, FileCheck2, Braces } from 'lucide-react';
+import { ArrowLeft, Download, Loader2, RefreshCw, Filter, Check, ChevronDown, FileText, FileDown, Wrench, FileCheck2, Braces } from 'lucide-react';
 import { reportApi, scanApi, type ExportFormat } from '../lib/api';
 import { scanStorage } from '../lib/storage';
 import { configForRescan } from '../lib/rescan-config';
+import { buyerPack } from '../lib/view-as';
+import { useAuth } from '../contexts/AuthContext';
+import { FullReportLink, LockedFindings, LockedReportCard } from '../components/purchase/LockedReport';
 import { ScoreSummary } from '../components/report/ScoreSummary';
 import { PagesList } from '../components/report/PagesList';
 import { PageIssues } from '../components/report/PageIssues';
@@ -11,7 +14,7 @@ import { ConformanceOverview } from '../components/conformance/ConformanceOvervi
 import { ConformanceGrid } from '../components/conformance/ConformanceGrid';
 import { CriteriaList } from '../components/conformance/CriteriaList';
 import { PageInsights } from '../components/conformance/PageInsights';
-import type { CriterionStatus, FullReport, Issue, PageSummary } from '../types';
+import type { CriterionStatus, FullReport, Issue, PageSummary, ScanConfig } from '../types';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { ScanUnavailable } from '../components/scan/ScanUnavailable';
 
@@ -37,6 +40,8 @@ const EXPORTS: Array<{ format: ExportFormat | 'fix'; label: string; hint: string
 export function ReportPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { viewAs } = useAuth();
+  const pack = buyerPack(viewAs);
   const [report, setReport] = useState<FullReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -79,11 +84,11 @@ export function ReportPage() {
     setStatusFilters(next);
   };
 
-  const handleRescan = async () => {
+  const handleRescan = async (overrides: Partial<ScanConfig> = {}) => {
     if (!report) return;
     setRescanning(true);
     try {
-      const result = await scanApi.create(report.scan.root_url, configForRescan(report.scan.config));
+      const result = await scanApi.create(report.scan.root_url, { ...configForRescan(report.scan.config), ...overrides });
       scanStorage.add({
         id: result.id,
         url: report.scan.root_url,
@@ -120,23 +125,28 @@ export function ReportPage() {
 
   useEffect(() => {
     if (!id) return;
+    let stale = false;
     reportApi
       .get(id)
       .then((data) => {
+        if (stale) return;
         setReport(data);
         if (!data.conformance) setTab('issues');
       })
       .catch((err) => {
+        if (stale) return;
         if (err.response?.status === 404) setMissing(true);
         setError(err.response?.data?.error || 'Failed to load report');
       })
-      .finally(() => setLoading(false));
+      .finally(() => { if (!stale) setLoading(false); });
     scanApi.get(id).then((scan) => { if (scan.pages) setPages(scan.pages); }).catch(() => {});
-  }, [id]);
+    return () => { stale = true; };
+  }, [id, viewAs]);
 
   const filteredPages = useMemo(() => {
     if (!report) return [];
-    const filterIssues = (issues: Issue[]) => issues.filter((issue) => severityFilters.has(issue.impact as SeverityFilter));
+    // The free version shows its few samples whatever their severity.
+    const filterIssues = (issues: Issue[]) => issues.filter((issue) => report.access || severityFilters.has(issue.impact as SeverityFilter));
     return [
       ...report.sharedComponents.map((comp) => ({
         url: comp.id,
@@ -160,7 +170,7 @@ export function ReportPage() {
     const list: Array<{ id: TabId; label: string; count?: number }> = [];
     if (report.conformance) list.push({ id: 'conformance', label: 'Conformance', count: report.conformance.counts.fail });
     list.push({ id: 'issues', label: 'Issues', count: report.summary.totalIssuesDeduplicated });
-    list.push({ id: 'pages', label: 'Pages & keyboard', count: report.pageInsights?.length ?? pages.length });
+    list.push({ id: 'pages', label: 'Pages & keyboard', count: report.pageInsights?.length || pages.length });
     return list;
   }, [report, pages.length]);
 
@@ -197,6 +207,9 @@ export function ReportPage() {
     );
   }
 
+  const access = report.access;
+  const scanLimit = report.scan.config?.maxPages;
+  const canExtend = Boolean(pack && scanLimit && scanLimit < pack.pages);
   const host = (() => { try { return new URL(report.scan.root_url).hostname; } catch { return report.scan.root_url; } })();
 
   return (
@@ -212,11 +225,11 @@ export function ReportPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={handleRescan} disabled={rescanning} className="btn btn-line">
+          <button type="button" onClick={() => handleRescan()} disabled={rescanning} className="btn btn-line">
             {rescanning ? <Loader2 className="spin h-4 w-4" strokeWidth={1.8} aria-hidden="true" /> : <RefreshCw className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />}
             Rescan
           </button>
-          <div className="relative" ref={exportRef}>
+          {access ? <FullReportLink scanId={report.scan.id} /> : <div className="relative" ref={exportRef}>
             <button
               type="button"
               onClick={() => setExportOpen(!exportOpen)}
@@ -247,9 +260,33 @@ export function ReportPage() {
                 ))}
               </ul>
             )}
-          </div>
+          </div>}
         </div>
       </div>
+
+      {pack && (
+        <section aria-label="Your purchase" className="tile tile-accent flex flex-wrap items-center gap-x-6 gap-y-4">
+          <span className="icon-disc"><Check className="h-4 w-4 text-ink" strokeWidth={2} aria-hidden="true" /></span>
+          <div className="min-w-0 flex-[1_1_320px]">
+            <p className="text-display-label font-heading">Your full report is unlocked</p>
+            <p className="text-secondary">
+              {canExtend
+                ? `This scan was limited to ${scanLimit} pages. Your report covers up to ${pack.pages}, so run it again to test the rest.`
+                : 'Every finding is open, and all downloads are ready.'}
+            </p>
+          </div>
+          {canExtend && (
+            <button
+              type="button"
+              onClick={() => handleRescan({ maxPages: pack.pages, maxDepth: 5 })}
+              disabled={rescanning}
+              className="btn btn-dark !h-[42px]"
+            >
+              Scan up to {pack.pages} pages
+            </button>
+          )}
+        </section>
+      )}
 
       {report.conformance && (
         <ConformanceOverview
@@ -257,6 +294,8 @@ export function ReportPage() {
           deepChecksRequested={report.scan.config?.deepChecks !== false}
         />
       )}
+
+      {access && <LockedReportCard access={access} scanId={report.scan.id} />}
 
       <div role="tablist" aria-label="Report sections" className="app-bar gap-1 pl-2">
         {tabs.map(t => (
@@ -300,6 +339,7 @@ export function ReportPage() {
               onToggleFilter={toggleStatus}
               selectedId={selectedCriterion}
               counts={report.conformance.counts}
+              locked={Boolean(access)}
             />
           </section>
           <section aria-labelledby="limits-heading" className="tile tile-butter">
@@ -314,7 +354,13 @@ export function ReportPage() {
       {tab === 'issues' && (
         <div role="tabpanel" id="panel-issues" aria-labelledby="tab-issues" className="flex flex-col gap-4">
           <ScoreSummary summary={report.summary} />
-          <div className="tile flex flex-wrap items-center justify-between gap-3">
+          {access && <LockedFindings access={access} />}
+          {access ? (
+            <div className="tile">
+              <h2 className="text-section-heading">{access.shownIssues} {access.shownIssues === 1 ? 'finding' : 'findings'} in full</h2>
+              <p className="text-secondary text-foreground-muted">Open one to see what every finding looks like in the full report.</p>
+            </div>
+          ) : <div className="tile flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by severity">
               <span className="caps mr-1 flex items-center gap-2">
                 <Filter className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />Severity
@@ -341,7 +387,7 @@ export function ReportPage() {
                 Show all
               </button>
             </div>
-          </div>
+          </div>}
           <PageIssues pages={filteredPages} />
         </div>
       )}
@@ -349,7 +395,12 @@ export function ReportPage() {
       {tab === 'pages' && (
         <div role="tabpanel" id="panel-pages" aria-labelledby="tab-pages" className="flex flex-col gap-4">
           <PagesList pages={pages} />
-          <PageInsights insights={report.pageInsights ?? []} />
+          {access ? (
+            <div className="tile flex flex-wrap items-center justify-between gap-4">
+              <p className="max-w-[60ch] text-foreground-muted">Keyboard order, reading order and 320 px reflow for each page are in the full report.</p>
+              <FullReportLink scanId={report.scan.id} />
+            </div>
+          ) : <PageInsights insights={report.pageInsights ?? []} />}
         </div>
       )}
     </div>
