@@ -251,7 +251,7 @@ Anonymous scans return a one-time capability token; send it as `X-Scan-Token` on
 
 | Phase | What happens |
 |---|---|
-| **1. Crawl** | Playwright discovers same-origin pages within the depth and page limits, skipping redirect duplicates and repeated URL patterns |
+| **1. Crawl** | Playwright discovers same-origin pages within the depth and page limits. It follows `robots.txt` and skips redirect duplicates, links that lead to other sites and repeated URL patterns |
 | **2. Scan** | axe-core with the chosen WCAG tags, plus the keyboard, reflow, text-spacing, autocomplete, field-contrast and inventory probes on every page |
 | **3. Group duplicates** | SHA-256 fingerprints of header, nav, footer, main and body group shared-component issues and content-duplicate pages (`/faq` vs `/faq.action`, `.do`, `.jsf`, query-string variants) |
 | **4. Report** | Criterion matrix (fail, review, pass, manual, not applicable), deduplicated issues, page insights, exports and the draft VPAT |

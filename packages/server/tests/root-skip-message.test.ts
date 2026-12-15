@@ -14,6 +14,12 @@ describe('rootSkipMessage', () => {
     expect(rootSkipMessage('http-503')).toContain('server error (HTTP 503). Try again later.');
   });
 
+  it('names the site a start address redirects to', () => {
+    expect(rootSkipMessage('offsite:www.leefl.gov')).toBe(
+      'No auditable pages found: this address redirects to another site (www.leefl.gov). Start the scan from that address instead.',
+    );
+  });
+
   it('keeps the existing wording for other reasons', () => {
     expect(rootSkipMessage('http-404')).toBe('No auditable pages found: root URL was skipped — HTTP 404 response.');
     expect(rootSkipMessage('auth-gated')).toContain('configure authentication under Advanced Options');

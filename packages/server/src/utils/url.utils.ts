@@ -36,6 +36,16 @@ export function isSameOrigin(url1: string, url2: string): boolean {
   }
 }
 
+/** Same host, or one a subdomain of the other; `www.`, scheme and port are ignored. */
+export function isSameSite(url1: string, url2: string): boolean {
+  try {
+    const [a, b] = [url1, url2].map(url => new URL(url).hostname.toLowerCase().replace(/^www\./, ''));
+    return a === b || a.endsWith(`.${b}`) || b.endsWith(`.${a}`);
+  } catch {
+    return false;
+  }
+}
+
 export function isValidHttpUrl(urlString: string): boolean {
   try {
     const url = new URL(urlString);

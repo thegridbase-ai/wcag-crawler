@@ -11,6 +11,8 @@ const skipReasonLabel = (reason?: string | null): string => {
   if (reason === 'auth-gated') return 'Auth required';
   if (reason === 'non-html') return 'Non-HTML';
   if (reason === 'error-signature') return 'Error page';
+  if (reason === 'robots') return 'Blocked by robots.txt';
+  if (reason.startsWith('offsite:')) return `Redirects to ${reason.slice(8)}`;
   if (reason.startsWith('http-')) return `HTTP ${reason.slice(5)}`;
   return reason;
 };

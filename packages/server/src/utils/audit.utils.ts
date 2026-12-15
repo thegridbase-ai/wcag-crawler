@@ -9,7 +9,9 @@ export type SkipReason =
   | 'auth-gated'
   | `http-${number}`
   | 'non-html'
-  | 'error-signature';
+  | 'error-signature'
+  | 'robots'
+  | `offsite:${string}`;
 
 export function resolveSkipReason(params: {
   httpStatus: number;
@@ -51,6 +53,8 @@ export function describeSkipReason(reason: string): string {
   if (reason === 'auth-gated') return 'Behind authentication (HTTP 401 / WWW-Authenticate)';
   if (reason === 'non-html') return 'Non-HTML response';
   if (reason === 'error-signature') return 'Error page served with HTTP 200';
+  if (reason === 'robots') return 'Disallowed by robots.txt';
+  if (reason.startsWith('offsite:')) return `Redirects to another site (${reason.slice(8)})`;
   if (reason.startsWith('http-')) return `HTTP ${reason.slice(5)} response`;
   return reason;
 }
