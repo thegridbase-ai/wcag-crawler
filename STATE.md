@@ -5,6 +5,7 @@
 **Priority:** High
 
 ## Active Decisions
+- Repository visibility is an on/off switch (2026-12-15: going private for a private presentation; the website stays open). Private: Vercel's Hobby plan refuses Git deploys from a private organization repo, so deploy the site with `vercel deploy --prod` from the repo root. Public again: `gh repo edit --visibility public`, set `REPOSITORY_IS_PUBLIC` to true in `packages/client/src/lib/constants.ts`, push to main
 - Monorepo with pnpm workspaces: packages/server (Node.js, Express, Playwright, axe-core) + packages/client (React, Vite, Zustand) + packages/cli (`accesspulse` npm CLI, esbuild bundle of the server scan pipeline)
 - Open-source first. The npm package and self-hosted server stay free and complete
 - Planned paid product: a one-time full report (25/100/500 pages at $29/$79/$149, unvalidated prices). `/pricing` is public and says "Coming soon"; nothing is on sale, no payment provider exists, and visitors still get the full report for free
@@ -27,6 +28,7 @@
 - React Router 7.18.1 closes the prior SPA open-redirect/XSS advisories. Audit still reports GHSA-qwww-vcr4-c8h2 (high), which applies to RSC action mode; this BrowserRouter SPA has no RSC/action APIs. `react-router` 8.3.0 is published, but the matching `react-router-dom` release remains 7.18.1, so forcing only the transitive package would be an unsupported mismatch. Keep this documented exception until a compatible `react-router-dom` fix is published.
 
 ## Recent Changes
+- 2026-12-15: release v2.1.0 prepared as a draft for the GitHub Marketplace. Publishing it needs Can: accept the Marketplace Developer Agreement and tick "Publish this Action". After that, point the README and example workflow at the tag instead of `@main`
 - 2026-12-15: admin scans start at 10 pages (1 to 500, or "No limit" ticked on purpose). They used to crawl the whole site by default, and with one scan at a time that kept every visitor waiting. The limit is set by the form; the server still accepts `maxPages: null` from admins
 - 2026-12-15: scan progress screen rebuilt. It stayed on "Starting... 0%" because the first `scan:status` event is sent before the browser joins the room; `useScanProgress` now merges `GET /api/scans/:id` snapshots with live events (never moving backwards), so reloads and dropped connections recover. Stop asks once, skipped pages are grouped by plain reason
 - 2026-12-15: axe-core pinned to 4.14.1 in the lockfile so the Action (lockfile) matches the Render server and npm installs (both resolve the latest 4.x); 4.11.1 had reported an extra 2.5.8 target-size failure on the same page. upload-artifact v7 (Node 24). Job summary's first table has a header row. README: "Three ways to run it" comparison with a Mermaid diagram, CLI terminal and job summary images (real output from a localhost demo site)

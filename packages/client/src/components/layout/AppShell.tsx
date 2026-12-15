@@ -2,6 +2,7 @@ import { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { PreviewBar } from '../purchase/PreviewBar';
 import { Header } from './Header';
+import { SOURCE_URL } from '../../lib/constants';
 import { LogoMark } from './Logo';
 
 interface AppShellProps {
@@ -35,7 +36,7 @@ export function AppShell({ children }: AppShellProps) {
           </div>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2">
             <Link to="/history" className="text-link hover:text-ink">Scan history</Link>
-            <a href="https://github.com/thegridbase-ai/wcag-crawler#github-action" className="text-link hover:text-ink">GitHub Action</a>
+            {SOURCE_URL && <a href={`${SOURCE_URL}#github-action`} className="text-link hover:text-ink">GitHub Action</a>}
             <a href="https://www.w3.org/WAI/WCAG22/quickref/" className="text-link hover:text-ink">WCAG quick reference</a>
           </nav>
         </footer>

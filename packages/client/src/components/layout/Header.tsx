@@ -2,6 +2,7 @@ import { Link, NavLink } from 'react-router-dom';
 import { History, Github } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { GoogleSignInButton } from '../auth/GoogleSignInButton';
+import { SOURCE_URL } from '../../lib/constants';
 import { LogoMark } from './Logo';
 import { useServerWarmup } from '../../hooks/useServerWarmup';
 
@@ -42,9 +43,11 @@ export function Header() {
         </NavLink>
       </nav>
 
-      <a href="https://github.com/thegridbase-ai/wcag-crawler" className="btn-icon" aria-label="AccessPulse on GitHub">
-        <Github className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-      </a>
+      {SOURCE_URL && (
+        <a href={SOURCE_URL} className="btn-icon" aria-label="AccessPulse on GitHub">
+          <Github className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+        </a>
+      )}
 
       {state.authenticated ? (
         <div className="flex min-w-0 items-center gap-2">
