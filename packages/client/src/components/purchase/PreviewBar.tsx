@@ -16,7 +16,7 @@ export function PreviewBar() {
     ? `What a buyer of the ${pack.pages}-page report sees after paying.`
     : viewAs === 'visitor'
       ? 'What a free visitor would see if reports were on sale. Today every visitor still gets the full report.'
-      : 'You see everything, with no limits.';
+      : 'You see everything. Scans start at 10 pages; raise it in Advanced options.';
 
   return (
     <section aria-label="Test mode" className="tile tile-lavender mb-4 flex flex-wrap items-center gap-x-5 gap-y-3 !py-4">

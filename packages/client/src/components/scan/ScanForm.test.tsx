@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { ScanForm } from './ScanForm';
 import { AuthContext } from '../../contexts/AuthContext';
+import { clientPolicyForRole, pageLimitFor } from '../../lib/tier-policy';
 import type { ViewAs } from '../../lib/view-as';
 import type { EntitlementTier } from '../../types';
 
@@ -85,27 +86,35 @@ describe('ScanForm signed-in (user) limits', () => {
   });
 });
 
-describe('ScanForm admin unlimited', () => {
-  it('honestly says pages are unlimited, never a clamped page number', () => {
+describe('ScanForm admin page limit', () => {
+  it('starts an admin at 10 pages instead of the whole site', () => {
     const markup = renderAs('admin');
 
-    expect(markup).toMatch(/unlimited pages/i);
-    // Never advertise a finite page cap for the unlimited admin tier.
-    expect(markup).not.toMatch(/up to 100 pages/i);
-    expect(markup).not.toMatch(/up to 50 pages/i);
-    // Depth stays finite/tiered.
-    expect(markup).toMatch(/5 levels deep/i);
+    expect(markup).toMatch(/up to 10 pages and 5 levels deep/i);
+    expect(markup).not.toMatch(/no page limit|unlimited/i);
   });
 
-  it('does not render an invalid numeric page range for the unlimited tier', () => {
+  it('lets an admin raise the limit or turn it off', () => {
     const markup = renderAs('admin', { defaultShowAdvanced: true });
 
-    // No numeric Max Pages slider (min="10" step="10" is unique to it).
-    expect(markup).not.toContain('min="10"');
-    // The advanced panel labels the page budget as Unlimited instead.
-    expect(markup).toMatch(/unlimited/i);
-    // The depth slider is still present and capped at 5.
+    expect(markup).toMatch(/<input[^>]*type="number"[^>]*max="500"[^>]*value="10"/);
+    expect(markup).toContain('No limit');
     expect(markup).toMatch(/max="5"/);
+  });
+
+  it('offers "no limit" to admins only', () => {
+    expect(renderAs('user', { defaultShowAdvanced: true })).not.toContain('No limit');
+    expect(renderAs('admin', { defaultShowAdvanced: true }, 'visitor')).not.toContain('No limit');
+  });
+
+  it('never sends an empty or out-of-range limit', () => {
+    const admin = clientPolicyForRole('admin');
+    expect(pageLimitFor(admin, undefined)).toBe(10);
+    expect(pageLimitFor(admin, NaN)).toBe(10);
+    expect(pageLimitFor(admin, 9000)).toBe(500);
+    expect(pageLimitFor(admin, -3)).toBe(1);
+    expect(pageLimitFor(admin, null)).toBeNull();
+    expect(pageLimitFor(clientPolicyForRole('user'), null)).toBe(50);
   });
 });
 

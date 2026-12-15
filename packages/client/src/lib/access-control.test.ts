@@ -56,14 +56,14 @@ describe('client access headers', () => {
 describe('client role policies', () => {
   it('mirrors server anonymous/user/admin limits and target-auth eligibility', () => {
     expect(clientPolicyForRole('anonymous')).toEqual({
-      maxPages: 10, maxDepth: 2, concurrency: 1, allowAuthentication: false,
+      maxPages: 10, defaultPages: 10, maxDepth: 2, concurrency: 1, allowAuthentication: false,
     });
     expect(clientPolicyForRole('user')).toEqual({
-      maxPages: 50, maxDepth: 3, concurrency: 2, allowAuthentication: false,
+      maxPages: 50, defaultPages: 50, maxDepth: 3, concurrency: 2, allowAuthentication: false,
     });
     // Admin has a truly unlimited page count (null), mirroring the server.
     expect(clientPolicyForRole('admin')).toEqual({
-      maxPages: null, maxDepth: 5, concurrency: 3, allowAuthentication: true,
+      maxPages: null, defaultPages: 10, maxDepth: 5, concurrency: 3, allowAuthentication: true,
     });
   });
 });
