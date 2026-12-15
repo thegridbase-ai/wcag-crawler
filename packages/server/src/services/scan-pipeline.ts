@@ -9,6 +9,25 @@ import { logger } from '../utils/logger.js';
 import { normalizeUrl } from '../utils/url.utils.js';
 import { describeSkipReason } from '../utils/audit.utils.js';
 
+/** Why a scan found nothing to test, and what the user can do about it. */
+export function rootSkipMessage(reason: string | null): string {
+  const prefix = 'No auditable pages found';
+  if (!reason) return `${prefix}: the root URL could not be crawled.`;
+  if (reason === 'http-403') {
+    return `${prefix}: the site refused the scanner (HTTP 403). Sites with bot protection often block automated ` +
+      'browsers, so this one cannot be tested from here. If you run it, let the scanner through (its user agent ' +
+      'contains "A11yCrawler"), or scan a staging copy.';
+  }
+  if (reason === 'http-429') return `${prefix}: the site is rate-limiting the scanner (HTTP 429). Try again later.`;
+  if (/^http-5\d\d$/.test(reason)) {
+    return `${prefix}: the site returned a server error (HTTP ${reason.slice(5)}). Try again later.`;
+  }
+  const message = `${prefix}: root URL was skipped — ${describeSkipReason(reason)}.`;
+  return reason === 'auth-gated'
+    ? `${message} If you have credentials, configure authentication under Advanced Options.`
+    : message;
+}
+
 /**
  * Runs the four scan phases (crawl, scan, deduplicate, report) for a scan row
  * that already exists. Shared by the HTTP server and the CLI. Always closes
@@ -70,14 +89,7 @@ async function executeScanPhases(
   if (discoveredUrls.length === 0) {
     const skipped = PageModel.findByScanId(scanId).filter(p => p.status === 'skipped');
     const rootPage = skipped.find(p => p.url === normalizeUrl(rootUrl)) || skipped[0];
-    let message = 'No auditable pages found: the root URL could not be crawled.';
-    if (rootPage?.skip_reason) {
-      message = `No auditable pages found: root URL was skipped — ${describeSkipReason(rootPage.skip_reason)}.`;
-      if (rootPage.skip_reason === 'auth-gated') {
-        message += ' If you have credentials, configure authentication under Advanced Options.';
-      }
-    }
-    throw new Error(message);
+    throw new Error(rootSkipMessage(rootPage?.skip_reason ?? null));
   }
 
   // Phase 2: Scanning
