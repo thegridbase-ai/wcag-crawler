@@ -7,6 +7,7 @@ import { DEFAULT_SCAN_CONFIG, VIEWPORT_PRESETS, WCAG_LEVELS, WCAG_VERSIONS } fro
 import type { ScanConfig, WcagLevel, WcagVersion } from '../../types';
 import { useAuth } from '../../contexts/AuthContext';
 import { clientPolicyForRole } from '../../lib/tier-policy';
+import { scanStartErrorMessage } from '../../lib/scan-start-error';
 import { useServerWarmup } from '../../hooks/useServerWarmup';
 
 interface ScanFormProps {
@@ -129,8 +130,7 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
       });
       navigate(`/scans/${result.id}/progress`);
     } catch (err) {
-      setError('The scan could not start. Please try again in a moment.');
-      console.error(err);
+      setError(scanStartErrorMessage(err, role));
     } finally {
       setIsLoading(false);
     }
