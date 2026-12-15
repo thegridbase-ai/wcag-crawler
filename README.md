@@ -9,10 +9,11 @@ axe-core plus real keyboard, focus, reflow and text-spacing tests, a criterion-b
 
 [![Live demo](https://img.shields.io/badge/Try%20it-wcag.thegridbase.com-c6f432?style=for-the-badge&labelColor=111111)](https://wcag.thegridbase.com)
 [![WCAG 2.0 · 2.1 · 2.2](https://img.shields.io/badge/WCAG-2.0%20%C2%B7%202.1%20%C2%B7%202.2-111111?style=for-the-badge)](https://www.w3.org/WAI/WCAG22/quickref/)
+[![npm: accesspulse](https://img.shields.io/npm/v/accesspulse?style=for-the-badge&label=npm&color=111111)](https://www.npmjs.com/package/accesspulse)
 [![License: MIT](https://img.shields.io/badge/License-MIT-111111?style=for-the-badge)](LICENSE)
 [![GitHub Stars](https://img.shields.io/github/stars/thegridbase-ai/wcag-crawler?style=for-the-badge&logo=github&color=111111)](https://github.com/thegridbase-ai/wcag-crawler/stargazers)
 
-[**Try it free**](https://wcag.thegridbase.com) · [What it tests](#what-it-tests) · [GitHub Action](#2-in-ci-github-action) · [Self-host](#3-self-host) · [Report a bug](https://github.com/thegridbase-ai/wcag-crawler/issues)
+[**Try it free**](https://wcag.thegridbase.com) · [`npx accesspulse`](#2-from-the-terminal-or-ci-cli) · [GitHub Action](#3-in-ci-github-action) · [What it tests](#what-it-tests) · [Self-host](#4-self-host) · [Report a bug](https://github.com/thegridbase-ai/wcag-crawler/issues)
 
 <br />
 
@@ -39,7 +40,37 @@ Most accessibility scanners give you a score and a long list of axe-core results
 
 ---
 
-## Screenshots
+## Three ways to run it
+
+The web app, the `accesspulse` CLI and the GitHub Action run the same scan engine and produce the same report. They differ in where the browser runs, and so in what they can reach.
+
+```mermaid
+flowchart LR
+  web["Web app<br/>wcag.thegridbase.com"] --> server["AccessPulse server"]
+  cli["CLI<br/>npx accesspulse"] --> engine
+  action["GitHub Action<br/>on your CI runner"] --> cli
+  server --> engine
+  subgraph engine["Same scan engine"]
+    direction LR
+    crawl["Crawl"] --> scan["Scan"] --> group["Group duplicates"] --> report["Report"]
+  end
+```
+
+| | Web app | CLI (npm) | GitHub Action |
+|---|---|---|---|
+| **Start** | Open [wcag.thegridbase.com](https://wcag.thegridbase.com) | `npx accesspulse <url>` | `uses: thegridbase-ai/wcag-crawler@main` |
+| **The browser runs on** | AccessPulse's server | Your computer | Your CI runner |
+| **Can scan** | Public sites | Anything your machine reaches, including `localhost` and staging | Anything the runner reaches, including the app the job just started |
+| **Pages per scan** | 10 (50 signed in) | Up to 500 | Up to 500 (default 50) |
+| **You get** | An interactive report with exports | A terminal summary and report files | A job summary, annotations and the reports as an artifact; it can fail the build |
+| **Needs** | Nothing | Node.js 20.9+ and Chromium | Nothing; the first run installs Chromium |
+| **Good for** | A quick audit, sharing a report, a VPAT draft | Testing before you deploy | Catching regressions on every pull request |
+
+With the CLI and the Action's default local mode, nothing about your site is sent to AccessPulse.
+
+---
+
+## Screenshots of the web app
 
 <table>
   <tr>
@@ -109,14 +140,18 @@ npx playwright install chromium   # once
 npx accesspulse https://example.com --wcag 2.2 --format html,json,md
 ```
 
-It prints a summary, writes the reports to `./accesspulse-report` and exits `1` when a condition you set fails (`--threshold`, `--fail-on-critical`, `--fail-on-criteria`), so it can gate a build:
+It prints a summary, writes the reports to `./accesspulse-report` and exits `1` when a condition you set fails (`--threshold`, `--fail-on-critical`, `--fail-on-criteria`):
+
+<p align="center"><img src="docs/screenshots/cli.png" alt="Terminal running npx accesspulse http://localhost:3000 --wcag 2.2 --fail-on-criteria. It tests 4 pages, groups 6 occurrences into 3 issues, scores 33 out of 100, lists failing criteria 1.1.1 Non-text Content, 1.4.3 Contrast (Minimum) and 4.1.2 Name, Role, Value, writes report.html and report.json, and ends with Result: failed." width="820" /><br /><sub>A demo site on <code>localhost:3000</code>. A nameless menu button in the shared header appears on all 4 pages and is reported once.</sub></p>
+
+The exit code lets it gate a build:
 
 ```yaml
 - run: npx playwright install --with-deps chromium
 - run: npm start &   # the app your job builds
 - run: npx --yes wait-on http://localhost:3000
 - run: npx accesspulse http://localhost:3000 --fail-on-criteria
-- uses: actions/upload-artifact@v4
+- uses: actions/upload-artifact@v7
   if: always()
   with:
     name: accessibility-report
@@ -152,6 +187,8 @@ jobs:
 ```
 
 The first run installs the scanner and Chromium on the runner (about a minute on `ubuntu-latest`). Set `mode: hosted` to send a public URL to the hosted API instead (anonymous limits apply).
+
+<p align="center"><img src="docs/screenshots/action-summary.png" alt="GitHub job summary titled AccessPulse: WCAG 2.2 Level AA. A table shows the site http://localhost:3000/, 4 pages tested, score 33 out of 100 and 3 issues after deduplication from 6 occurrences. A severity table follows, then the verdict, a table of failing success criteria with their axe rules and page counts, and the line Failed: 3 success criteria fail automated checks." width="720" /><br /><sub>The job summary for the same demo site. Each failing criterion also becomes an annotation on the run.</sub></p>
 
 | Input | Default | Description |
 |---|---|---|
@@ -212,19 +249,14 @@ Anonymous scans return a one-time capability token; send it as `X-Scan-Token` on
 
 ## How it works
 
-```
-1. CRAWL      Playwright discovers same-origin pages (depth and page limits,
-              redirect and URL-pattern dedup)
-2. SCAN       axe-core with the chosen WCAG tags + keyboard, reflow, text-spacing,
-              autocomplete, field-contrast and inventory probes on every page
-3. ANALYZE    SHA-256 fingerprints of header / nav / footer / main / body
-              group shared-component issues and content-duplicate pages
-              (/faq vs /faq.action, .do, .jsf, query-string variants)
-4. REPORT     Criterion matrix (fail / review / pass / manual / n.a.),
-              deduplicated issues, page insights, exports and draft VPAT
-```
+| Phase | What happens |
+|---|---|
+| **1. Crawl** | Playwright discovers same-origin pages within the depth and page limits, skipping redirect duplicates and repeated URL patterns |
+| **2. Scan** | axe-core with the chosen WCAG tags, plus the keyboard, reflow, text-spacing, autocomplete, field-contrast and inventory probes on every page |
+| **3. Group duplicates** | SHA-256 fingerprints of header, nav, footer, main and body group shared-component issues and content-duplicate pages (`/faq` vs `/faq.action`, `.do`, `.jsf`, query-string variants) |
+| **4. Report** | Criterion matrix (fail, review, pass, manual, not applicable), deduplicated issues, page insights, exports and the draft VPAT |
 
-Progress streams to the browser over Socket.IO. Results are stored in SQLite.
+In the web app, progress streams to the browser over Socket.IO and results are stored in SQLite. The CLI uses an in-memory database and writes files.
 
 **Stack:** React 18, TypeScript, Vite, Tailwind CSS, Zustand · Express, Socket.IO, Playwright, @axe-core/playwright, better-sqlite3 · pnpm monorepo (`packages/client`, `packages/server`, `packages/cli`; the CLI bundles the server scan pipeline with esbuild).
 
@@ -270,7 +302,7 @@ VITE_SOCKET_URL=https://your-server.example
 <details>
 <summary><strong>Server on Render or Railway</strong></summary>
 
-- **Render:** New > Blueprint picks up `render.yaml` (Docker, `docker/Dockerfile`).
+- **Render:** New > Blueprint picks up `render.yaml` (Docker, `packages/server/Dockerfile`). Render's free plan has no persistent disk, so scans are lost whenever the server restarts (after a deploy, or after sleeping when idle); add a disk and point `DATABASE_PATH` at it to keep them.
 - **Railway:** connect the repo; `railway.toml` points at the Dockerfile.
 
 | Variable | Description | Example |
