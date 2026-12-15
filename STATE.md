@@ -15,7 +15,7 @@
 - Access model: anonymous quick, verified Google user, and exact allowlisted Google admin
 
 ## Current Focus
-- `accesspulse` CLI and the Action's local mode on branch feature/cli (PR #2, CI green). `accesspulse@0.1.0` published to npm 2026-12-14 from Can's account `cankilic` (2FA auth-and-writes; publishing asks for a browser 2FA step, so Can runs or confirms each publish). Merging PR #2 to main deploys the Vercel client
+- `accesspulse` CLI and the Action's local mode on branch feature/cli (PR #2, CI green). `accesspulse@0.1.0` published to npm 2026-12-14 from Can's account `cankilic` (2FA auth-and-writes; publishing asks for a browser 2FA step, so Can runs or confirms each publish). 0.1.1 (2026-12-15) carries the fixes from PRs #5 to #9: focus read after motion settles, www redirects, off-site links, robots.txt, smaller axe results, job summary table. Merging PR #2 to main deploys the Vercel client
 - Next: merge PR #2, then launch posts (Show HN, awesome-a11y, W3C list), then guidepup #249. Later: npm trusted publishing from a release workflow
 - Local auth/ownership implementation is complete; Google OAuth client creation, production env configuration, and coordinated server/client deployment still require explicit approval
 - Commercialization trust baseline: repository license and third-party notices; independent auth/security closure review passed with no blocker/high/medium findings
