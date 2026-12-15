@@ -37,6 +37,9 @@ export function Header() {
           <History className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
           History
         </NavLink>
+        <NavLink to="/pricing" className={({ isActive }) => `nav-pill ${isActive ? 'is-current' : ''}`}>
+          Pricing
+        </NavLink>
       </nav>
 
       <a href="https://github.com/thegridbase-ai/wcag-crawler" className="btn-icon" aria-label="AccessPulse on GitHub">

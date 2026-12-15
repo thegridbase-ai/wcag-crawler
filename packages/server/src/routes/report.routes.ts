@@ -4,6 +4,8 @@ import { reportService } from '../services/report.service.js';
 import { logger } from '../utils/logger.js';
 import { getPrincipal } from '../auth/middleware.js';
 import { isScanAccessible } from '../auth/scan-access.js';
+import { reportAccessFor, viewAsOf } from '../entitlements/view-as.js';
+import { toPreviewReport } from '../services/report-preview.js';
 import { generateVpatHtml } from '../services/vpat-export.js';
 import {
   generateExportHtml,
@@ -25,6 +27,13 @@ export function createReportRoutes(): Router {
       getPrincipal(res),
       req.header('X-Scan-Token') ?? undefined,
     );
+  };
+
+  const isPreview = (req: Request, res: Response): boolean =>
+    reportAccessFor(viewAsOf(req, getPrincipal(res))) === 'preview';
+
+  const rejectLockedDownload = (res: Response): void => {
+    res.status(402).json({ error: 'Downloads are part of the full report', code: 'full_report_required' });
   };
 
   // GET /api/reports/:scanId - Get full report
@@ -51,7 +60,7 @@ export function createReportRoutes(): Router {
         return;
       }
 
-      res.json(report);
+      res.json(isPreview(req, res) ? toPreviewReport(report) : report);
     } catch (error) {
       logger.error('Failed to get report', { error: (error as Error).message });
       res.status(500).json({ error: 'Internal server error' });
@@ -63,6 +72,10 @@ export function createReportRoutes(): Router {
     try {
       if (!canAccess(req, res, req.params.scanId)) {
         res.status(404).json({ error: 'Scan not found' });
+        return;
+      }
+      if (isPreview(req, res)) {
+        rejectLockedDownload(res);
         return;
       }
       const scan = ScanModel.findById(req.params.scanId);
@@ -114,6 +127,10 @@ export function createReportRoutes(): Router {
     try {
       if (!canAccess(req, res, req.params.scanId)) {
         res.status(404).json({ error: 'Scan not found' });
+        return;
+      }
+      if (isPreview(req, res)) {
+        rejectLockedDownload(res);
         return;
       }
       const scan = ScanModel.findById(req.params.scanId);

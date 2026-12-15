@@ -1,12 +1,15 @@
 # a11y-crawler (WCAG Crawler) - Current State
 
-**Last Updated:** 2026-12-14
+**Last Updated:** 2026-12-15
 **Status:** Active Development
 **Priority:** High
 
 ## Active Decisions
 - Monorepo with pnpm workspaces: packages/server (Node.js, Express, Playwright, axe-core) + packages/client (React, Vite, Zustand) + packages/cli (`accesspulse` npm CLI, esbuild bundle of the server scan pipeline)
-- Open-source first: monetization is deferred; prioritize OSS quality, the CLI and launch work
+- Open-source first. The npm package and self-hosted server stay free and complete
+- Planned paid product: a one-time full report (25/100/500 pages at $29/$79/$149, unvalidated prices). `/pricing` is public and says "Coming soon"; nothing is on sale, no payment provider exists, and visitors still get the full report for free
+- Admin test mode: an admin can view the site as Free visitor or Buyer (`X-View-As`, honoured only for admins in `entitlements/view-as.ts`). The visitor view gets a server-redacted report (`services/report-preview.ts`: all counts, 3 findings in full, downloads return 402) and a test checkout that charges nothing
+- Before selling: real payments and stored purchases, a database that survives deploys (Render free wipes SQLite), and a server that can finish 100 to 500 pages (only small scans are measured on 512 MB)
 - 4-phase scan pipeline: Crawling -> Scanning -> Analyzing (Dedup) -> Reporting
 - 3-layer deduplication: crawler redirect check, scanner body fingerprint, Phase 4/4.5 content-duplicate detection
 - SQLite via better-sqlite3 (synchronous, no ORM)

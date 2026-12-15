@@ -198,6 +198,13 @@ export interface PageInsight {
   reflow: { overflow: boolean; scrollWidth: number } | null;
 }
 
+export interface ReportPreviewAccess {
+  level: 'preview';
+  shownIssues: number;
+  lockedIssues: number;
+  findings: Array<{ ruleId: string; impact: Issue['impact']; description: string; instances: number }>;
+}
+
 export interface FullReport {
   scan: Scan;
   summary: ReportSummary;
@@ -207,6 +214,8 @@ export interface FullReport {
   /** Absent on reports from older servers. */
   conformance?: ConformanceReport;
   pageInsights?: PageInsight[];
+  /** Present only when the report is the free version. */
+  access?: ReportPreviewAccess;
 }
 
 // Socket events

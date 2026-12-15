@@ -1,6 +1,7 @@
 import { Check, Minus, X } from 'lucide-react';
 import { ScanForm } from '../components/scan/ScanForm';
 import { FeaturesSection } from '../components/features';
+import { CriteriaCount } from '../components/features/CriteriaCount';
 import { HeroPulse } from '../components/features/HeroPulse';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
@@ -51,14 +52,8 @@ export function HomePage() {
         <div className="flex flex-[1_1_340px] flex-col gap-4">
           <div className="tile tile-accent flex flex-1 flex-col">
             {/* Sticky below the app bar, so the block stays in view when the advanced options make the form tall. */}
-            <div className="sticky top-[5.5rem] flex flex-col gap-6">
-              <p className="caps">Every criterion accounted for</p>
-              <div>
-                <p className="hero-num" aria-hidden="true">86</p>
-                <p className="mt-3 max-w-[30ch] text-display-label font-heading">
-                  <span className="sr-only">86 </span>WCAG 2.2 success criteria, each with a status, its evidence and a manual test recipe.
-                </p>
-              </div>
+            <div className="sticky top-[5.5rem]">
+              <CriteriaCount />
             </div>
           </div>
         </div>

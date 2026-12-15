@@ -16,9 +16,11 @@ interface Props {
   onToggleFilter: (status: CriterionStatus) => void;
   selectedId: string | null;
   counts: Record<CriterionStatus, number>;
+  /** The free version of a report, where most findings have no details. */
+  locked?: boolean;
 }
 
-export function CriteriaList({ criteria, filters, onToggleFilter, selectedId, counts }: Props) {
+export function CriteriaList({ criteria, filters, onToggleFilter, selectedId, counts, locked = false }: Props) {
   const refs = useRef<Record<string, HTMLDetailsElement | null>>({});
   const visible = useMemo(() => criteria.filter(c => filters.has(c.status) || c.id === selectedId), [criteria, filters, selectedId]);
 
@@ -111,7 +113,7 @@ export function CriteriaList({ criteria, filters, onToggleFilter, selectedId, co
                           </li>
                         ))}
                       </ul>
-                      <p className="mt-2 hint">See the Issues tab for every element, its HTML and a suggested fix.</p>
+                      <p className="mt-2 hint">{locked ? 'The full report lists' : 'See the Issues tab for'} every element, its HTML and a suggested fix.</p>
                     </div>
                   )}
 

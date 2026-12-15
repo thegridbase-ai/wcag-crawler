@@ -46,3 +46,11 @@ describe('WCAG scope', () => {
     expect(WCAG_CRITERIA.every(c => c.howToTest.length > 20)).toBe(true);
   });
 });
+
+describe('numbers quoted on the landing page', () => {
+  it('splits the 86 WCAG 2.2 criteria into 38 the scan checks and 48 for a person', () => {
+    const current = criteriaInScope({ version: '2.2', level: 'AAA' });
+    expect(current).toHaveLength(86);
+    expect(current.filter(criterion => criterion.automation === 'manual')).toHaveLength(48);
+  });
+});

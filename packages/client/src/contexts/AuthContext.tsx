@@ -11,6 +11,7 @@ import { authApi } from '../lib/api';
 import { authTokenStorage } from '../lib/auth-token-storage';
 import { resetSocketSession } from '../hooks/useSocket';
 import { AUTH_INVALID_EVENT } from '../lib/auth-expiry';
+import { viewAsStorage, type ViewAs } from '../lib/view-as';
 import type { AuthStateResponse, EntitlementTier } from '../types';
 
 interface GoogleCredentialResponse {
@@ -35,6 +36,9 @@ declare global {
 interface AuthContextValue {
   state: AuthStateResponse;
   role: EntitlementTier;
+  /** The product version an admin is looking at; null for everyone else. */
+  viewAs: ViewAs | null;
+  setViewAs(viewAs: ViewAs): void;
   loading: boolean;
   configured: boolean;
   googleReady: boolean;
@@ -50,6 +54,8 @@ const ANONYMOUS_STATE: AuthStateResponse = {
 export const AuthContext = createContext<AuthContextValue>({
   state: ANONYMOUS_STATE,
   role: 'anonymous',
+  viewAs: null,
+  setViewAs: () => {},
   loading: false,
   configured: false,
   googleReady: false,
@@ -82,6 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() ?? '';
   const [state, setState] = useState<AuthStateResponse>(ANONYMOUS_STATE);
   const [loading, setLoading] = useState(Boolean(authTokenStorage.get()));
+  const [storedView, setStoredView] = useState<ViewAs>(() => viewAsStorage.get());
   const [googleReady, setGoogleReady] = useState(false);
   const [audienceMatches, setAudienceMatches] = useState(false);
 
@@ -153,22 +160,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, [googleReady]);
 
+  const setViewAs = useCallback((viewAs: ViewAs) => {
+    viewAsStorage.set(viewAs);
+    setStoredView(viewAs);
+  }, []);
+
   const signOut = useCallback(() => {
     resetSocketSession();
     authTokenStorage.clear();
+    setViewAs('admin');
     window.google?.accounts.id.disableAutoSelect();
     setState(ANONYMOUS_STATE);
-  }, []);
+  }, [setViewAs]);
 
   const value = useMemo<AuthContextValue>(() => ({
     state,
     role: state.role,
+    viewAs: state.role === 'admin' ? storedView : null,
+    setViewAs,
     loading,
     configured: Boolean(clientId && audienceMatches),
     googleReady,
     renderGoogleButton,
     signOut,
-  }), [audienceMatches, clientId, googleReady, loading, renderGoogleButton, signOut, state]);
+  }), [audienceMatches, clientId, googleReady, loading, renderGoogleButton, setViewAs, signOut, state, storedView]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

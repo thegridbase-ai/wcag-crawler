@@ -1,10 +1,15 @@
 import { authTokenStorage } from './auth-token-storage';
 import { scanStorage } from './storage';
+import { viewAsStorage } from './view-as';
 
 export function accessHeadersForScan(scanId?: string): Record<string, string> {
   const headers: Record<string, string> = {};
   const identityToken = authTokenStorage.get();
-  if (identityToken) headers.Authorization = `Bearer ${identityToken}`;
+  if (identityToken) {
+    headers.Authorization = `Bearer ${identityToken}`;
+    const viewAs = viewAsStorage.get();
+    if (viewAs !== 'admin') headers['X-View-As'] = viewAs;
+  }
 
   if (scanId) {
     const accessToken = scanStorage.getAccessToken(scanId);

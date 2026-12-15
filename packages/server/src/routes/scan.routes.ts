@@ -9,9 +9,9 @@ import { logger } from '../utils/logger.js';
 import { isValidScanUrl } from '../utils/url.utils.js';
 import {
   applyEntitlements,
-  policyForPrincipal,
   type EntitlementResolver,
 } from '../entitlements/policy.js';
+import { policyForView, viewAsOf } from '../entitlements/view-as.js';
 import {
   redactCredentialText,
   redactScanConfig,
@@ -45,7 +45,7 @@ const scanConfigSchema = z.object({
     // wrongly give admins a finite cap and force spurious clamps on lower tiers.
     // When omitted they are filled from the resolved policy below. `null`
     // requests a truly unlimited page count (admin only); finite tiers clamp it.
-    maxPages: z.number().min(1).max(100).nullable().optional(),
+    maxPages: z.number().min(1).max(500).nullable().optional(),
     maxDepth: z.number().min(1).max(5).optional(),
     concurrency: z.number().min(1).max(5).optional(),
     delay: z.number().min(0).max(5000).default(500),
@@ -118,7 +118,9 @@ export function createScanRoutes(io: SocketServer, options: ScanRoutesOptions = 
 
       // Resolve the request's entitlement policy (request-scoped seam).
       const principal = getPrincipal(res);
-      const policy = options.resolver ? options.resolver(req) : policyForPrincipal(principal);
+      const policy = options.resolver
+        ? options.resolver(req)
+        : policyForView(principal, viewAsOf(req, principal));
 
       // Fill omitted entitlement fields from the resolved policy (tier-aware
       // defaults). An explicit `maxPages: null` is preserved so finite tiers

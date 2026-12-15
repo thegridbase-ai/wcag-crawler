@@ -1,5 +1,6 @@
 import { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { PreviewBar } from '../purchase/PreviewBar';
 import { Header } from './Header';
 import { LogoMark } from './Logo';
 
@@ -20,6 +21,7 @@ export function AppShell({ children }: AppShellProps) {
         <div className="z-50 bg-canvas pb-4 pt-4 sm:sticky sm:top-0">
           <Header />
         </div>
+        <PreviewBar />
         <main id="main-content" tabIndex={-1} className="pb-10">
           {children}
         </main>
