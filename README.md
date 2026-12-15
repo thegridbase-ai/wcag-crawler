@@ -171,7 +171,7 @@ The first run installs the scanner and Chromium on the runner (about a minute on
 | `artifact-name` | `accesspulse-report` | Local mode: artifact name (give each scan its own when the Action runs more than once) |
 | `api-url` | hosted API | Hosted mode: point at your own server |
 
-Outputs: `score`, `total-issues`, `critical-count`, `serious-count`, `moderate-count`, `minor-count`, `failing-criteria` (comma-separated ids), `manual-criteria`, and `report-dir` (local) or `report-url` (hosted).
+Outputs: `score`, `total-issues`, `critical-count`, `serious-count`, `moderate-count`, `minor-count`, `failing-criteria` (comma-separated ids), `manual-criteria`, and `report-dir` (local only: hosted scans keep the full report private to the scan's access token).
 
 ### 4. Self-host
 

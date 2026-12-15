@@ -93,9 +93,6 @@ outputs:
   report-dir:
     description: 'Local mode: directory that holds the reports'
     value: ${{ steps.local.outputs.report-dir }}
-  report-url:
-    description: 'Hosted mode: URL to the full scan report'
-    value: ${{ steps.hosted.outputs.report-url }}
   scan-id:
     description: 'Hosted mode: the scan ID for API queries'
     value: ${{ steps.hosted.outputs.scan-id }}
