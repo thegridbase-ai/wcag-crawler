@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>Smooth scrolling - Example</title>
+<style>
+  html { scroll-behavior: smooth; }
+  a:focus { outline: 3px solid #1b5fc4; }
+  .skip { position: absolute; left: 0; top: -60px; transition: top .3s ease-in-out; }
+  .skip:focus { top: 0; }
+  section { height: 2400px; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<main id="main">
+  <h1>Regulations</h1>
+  <section><a href="#one">Part one</a></section>
+  <section><a href="#two">Part two</a></section>
+  <section><a href="#three">Part three</a></section>
+</main>
+</body>
+</html>

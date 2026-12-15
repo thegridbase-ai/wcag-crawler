@@ -245,6 +245,13 @@ export async function runDeepChecks(page: Page, options: DeepCheckOptions): Prom
     if (result.readingOrder) result.ran.push('reading-order');
   }
 
+  // The inventory reads running animations, so this comes after it.
+  try {
+    await page.evaluate(() => window.__apProbe.settleMotion());
+  } catch (error) {
+    logger.warn('Could not turn off page motion', { error: (error as Error).message });
+  }
+
   // Keyboard walk with real Tab presses.
   try {
     const keyboard = await withTimeout(walkKeyboard(page, options, push, result), 25000, null);
