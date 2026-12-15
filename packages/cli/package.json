@@ -1,6 +1,6 @@
 {
   "name": "accesspulse",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Crawl a website and test it against WCAG 2.0, 2.1 or 2.2 from your terminal or CI: axe-core plus keyboard, focus, reflow and text-spacing checks, with HTML, JSON and Markdown reports.",
   "type": "module",
   "bin": {
