@@ -247,6 +247,11 @@ export class ScannerService {
 
       const results = await Promise.race([
         new AxeBuilder({ page: playwrightPage })
+          // Passing and inapplicable rules keep one node each instead of every
+          // element: on a large page that is most of the result, and only the
+          // rule (criterion) is used. options() replaces the whole options
+          // object, so it must come before withTags().
+          .options({ resultTypes: ['violations', 'incomplete'] })
           .withTags(wcagTags)
           .analyze(),
         this.delay(60000).then(() => { throw new Error('axe-core analysis timed out after 60s'); }),
