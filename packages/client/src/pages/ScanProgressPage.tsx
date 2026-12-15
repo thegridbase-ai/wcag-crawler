@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { isAxiosError } from 'axios';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, XCircle, Shield } from 'lucide-react';
 import { CrawlProgress } from '../components/scan/CrawlProgress';
+import { ScanUnavailable } from '../components/scan/ScanUnavailable';
 import { useSocket } from '../hooks/useSocket';
 import { useScanStore } from '../stores/scanStore';
 import { scanApi } from '../lib/api';
@@ -15,6 +17,8 @@ export function ScanProgressPage() {
   const { onEvent } = useSocket();
   const { status, reset, updateStatus, setError } = useScanStore();
   const [config, setConfig] = useState<ScanConfig | null>(null);
+  const [missing, setMissing] = useState(false);
+  const missingRef = useRef(false);
 
   useEffect(() => {
     if (!id) return;
@@ -29,15 +33,24 @@ export function ScanProgressPage() {
       }
     };
 
+    // A 404 means the server no longer has the scan (it restarted, or the
+    // scan belongs to another browser); any other error is retried.
+    const onError = (error: unknown) => {
+      if (isAxiosError(error) && error.response?.status === 404) {
+        missingRef.current = true;
+        setMissing(true);
+      }
+    };
+
     // Check if scan already finished (a fast failure can happen before the
     // socket room is joined, so events alone are not enough)
-    scanApi.get(id).then(syncFromApi).catch(() => {});
+    scanApi.get(id).then(syncFromApi).catch(onError);
 
     // Polling fallback in case a status event is missed (e.g. reconnect)
     const interval = setInterval(() => {
       const current = useScanStore.getState().status;
-      if (current === 'complete' || current === 'failed') return;
-      scanApi.get(id).then(syncFromApi).catch(() => {});
+      if (current === 'complete' || current === 'failed' || missingRef.current) return;
+      scanApi.get(id).then(syncFromApi).catch(onError);
     }, 10000);
 
     // Listen for completion
@@ -75,16 +88,18 @@ export function ScanProgressPage() {
           <ArrowLeft className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
         </button>
         <div className="min-w-0 flex-[1_1_240px]">
-          <h1 className="text-section-heading">Scan in progress</h1>
-          <p className="mt-1 flex flex-wrap gap-2">
-            <span className="tag tone-neutral">
-              <Shield className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
-              WCAG {config?.wcagVersion ?? '2.1'} {config?.wcagLevel ?? 'AA'}
-            </span>
-            {config?.deepChecks !== false && <span className="tag tone-violet">Keyboard, reflow &amp; focus tests</span>}
-          </p>
+          <h1 className="text-section-heading">{missing ? 'Scan not found' : 'Scan in progress'}</h1>
+          {config && (
+            <p className="mt-1 flex flex-wrap gap-2">
+              <span className="tag tone-neutral">
+                <Shield className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+                WCAG {config.wcagVersion ?? '2.1'} {config.wcagLevel ?? 'AA'}
+              </span>
+              {config.deepChecks !== false && <span className="tag tone-violet">Keyboard, reflow &amp; focus tests</span>}
+            </p>
+          )}
         </div>
-        {status !== 'complete' && status !== 'failed' && (
+        {!missing && status !== 'complete' && status !== 'failed' && (
           <button type="button" onClick={handleCancel} className="btn btn-line">
             <XCircle className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
             Cancel scan
@@ -92,7 +107,7 @@ export function ScanProgressPage() {
         )}
       </div>
 
-      <CrawlProgress scanId={id} />
+      {missing ? <ScanUnavailable scanId={id} /> : <CrawlProgress scanId={id} />}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Globe, ChevronDown, Loader2, ArrowRight, Lock, Keyboard } from 'lucide-react';
 import { scanApi } from '../../lib/api';
 import { scanStorage } from '../../lib/storage';
@@ -57,7 +57,8 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
   const { role } = useAuth();
   const policy = clientPolicyForRole(role);
   const ids = useId();
-  const [url, setUrl] = useState('');
+  const location = useLocation();
+  const [url, setUrl] = useState(() => (location.state as { url?: string } | null)?.url ?? '');
   const [isLoading, setIsLoading] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(defaultShowAdvanced);
   const [error, setError] = useState<string | null>(null);
