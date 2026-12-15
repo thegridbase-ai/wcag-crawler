@@ -54,6 +54,19 @@ describe('deep checks', () => {
     expect(result.findings[0].target.selector).toContain('fieldset:nth-of-type(2)');
   }, 60000);
 
+  it('judges focus after smooth scrolling and transitions, not halfway through', async () => {
+    const result = await check('smooth-scroll.html');
+    expect(result.findings).toEqual([]);
+    expect(result.keyboard).toMatchObject({ completed: true, skipLink: 'ok', stops: 4 });
+  }, 60000);
+
+  it('keeps its own marker attribute out of the reported HTML', async () => {
+    const result = await check('bad.html');
+    const reported = [...result.findings.map(f => f.target), ...result.reviews.flatMap(r => r.samples)];
+    expect(reported.length).toBeGreaterThan(0);
+    expect(reported.filter(t => t.html.includes('data-ap-k'))).toEqual([]);
+  }, 60000);
+
   it('only reports criteria in the selected version', async () => {
     const result = await check('bad.html', '2.1');
     expect(result.findings.map(f => f.ruleId)).not.toContain('ap-focus-obscured'); // 2.4.11 is new in 2.2

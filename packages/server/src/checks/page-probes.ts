@@ -4,8 +4,9 @@
  * `installProbes` is serialised by Playwright and evaluated inside the page, so
  * it must be fully self-contained: no imports and no references to anything
  * outside its own body. It attaches `window.__apProbe`, which later
- * `page.evaluate` calls use. The probes only read the page; the one write is a
- * `data-ap-k` attribute used to recognise elements across Tab presses.
+ * `page.evaluate` calls use. The probes only read the page, apart from a
+ * `data-ap-k` attribute used to recognise elements across Tab presses and a
+ * stylesheet that makes scrolling and transitions instant.
  */
 
 export interface ProbeTarget {
@@ -122,7 +123,7 @@ export function installProbes(): void {
   }
 
   function snippet(el: Element): string {
-    const html = el.outerHTML || '';
+    const html = (el.outerHTML || '').replace(/ data-ap-k="k\d+"/g, '');
     if (html.length <= 300) return html;
     const open = html.slice(0, html.indexOf('>') + 1);
     return open.length > 0 && open.length < 300 ? `${open}…` : `${html.slice(0, 297)}…`;
@@ -199,6 +200,17 @@ export function installProbes(): void {
   }
   function hex(c: Rgba): string {
     return `#${[c[0], c[1], c[2]].map(v => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+  }
+
+  /**
+   * Jump to the end state of smooth scrolling and transitions. Otherwise a focused
+   * element is measured while the page is still moving and looks off-screen.
+   * A constructed stylesheet works under a Content-Security-Policy, a <style> may not.
+   */
+  function settleMotion() {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync('*, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0s !important; transition-delay: 0s !important; }');
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
   }
 
   // ---- keyboard ----
@@ -561,6 +573,7 @@ export function installProbes(): void {
   }
 
   window.__apProbe = {
+    settleMotion,
     prepareKeyboard,
     readFocus,
     unreached,
