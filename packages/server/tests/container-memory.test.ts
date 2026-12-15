@@ -1,8 +1,8 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { containerMemoryPressure, readContainerMemory } from '../src/utils/container-memory.js';
+import { containerMemoryPressure, readContainerMemory, watchContainerMemory } from '../src/utils/container-memory.js';
 
 const MB = 1024 * 1024;
 const roots: string[] = [];
@@ -58,5 +58,38 @@ describe('containerMemoryPressure', () => {
   it('is the share of the limit in use', () => {
     expect(containerMemoryPressure(() => ({ usedMb: 384, limitMb: 512 }))).toBe(0.75);
     expect(containerMemoryPressure(() => null)).toBeNull();
+  });
+});
+
+describe('watchContainerMemory', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('calls back once when memory reaches the threshold', () => {
+    vi.useFakeTimers();
+    const readings = [0.5, 0.6, 0.79, 0.83, 0.9];
+    const onLimit = vi.fn();
+    watchContainerMemory(0.8, onLimit, 200, () => readings.shift() ?? 0.95);
+
+    vi.advanceTimersByTime(400);
+    expect(onLimit).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(200);
+    expect(onLimit).toHaveBeenCalledWith(0.83);
+    vi.advanceTimersByTime(2000);
+    expect(onLimit).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops when asked and does nothing without a limit', () => {
+    vi.useFakeTimers();
+    const onLimit = vi.fn();
+    const stop = watchContainerMemory(0.8, onLimit, 200, () => 0.9);
+    stop();
+    vi.advanceTimersByTime(1000);
+    expect(onLimit).not.toHaveBeenCalled();
+
+    const read = vi.fn(() => null);
+    watchContainerMemory(0.8, onLimit, 200, read);
+    vi.advanceTimersByTime(1000);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(onLimit).not.toHaveBeenCalled();
   });
 });
