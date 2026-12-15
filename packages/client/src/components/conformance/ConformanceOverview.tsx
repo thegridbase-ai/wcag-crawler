@@ -25,8 +25,18 @@ const CHECK_LABELS: Record<string, string> = {
   site: 'Cross-page',
 };
 
-export function ConformanceOverview({ conformance }: { conformance: ConformanceReport }) {
+export function ConformanceOverview({
+  conformance,
+  deepChecksRequested = false,
+}: {
+  conformance: ConformanceReport;
+  deepChecksRequested?: boolean;
+}) {
   const total = conformance.criteria.length;
+  // Every page that finished the deep checks has an inventory.
+  const deepMissing = deepChecksRequested
+    ? Math.max(0, conformance.pagesTested - (conformance.checksRun.inventory ?? 0))
+    : 0;
   const tested = conformance.counts.fail + conformance.counts.review + conformance.counts.pass;
   const coverage = total ? Math.round((tested / total) * 100) : 0;
 
@@ -81,6 +91,13 @@ export function ConformanceOverview({ conformance }: { conformance: ConformanceR
             </span>
           ))}
         </div>
+        {deepMissing > 0 && (
+          <p className="text-secondary">
+            Keyboard, reflow and focus tests did not finish on {deepMissing} of {conformance.pagesTested}{' '}
+            {conformance.pagesTested === 1 ? 'page' : 'pages'}: they were too slow or too heavy for the hosted scanner.
+            To test every page, run <code className="font-code">npx accesspulse</code> on your machine.
+          </p>
+        )}
       </div>
     </section>
   );
