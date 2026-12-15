@@ -64,12 +64,10 @@ export function formatJobSummary(report: FullReport, outcome: Outcome): string {
   const sections = [
     `## AccessPulse: ${conformance.target.label}`,
     [
-      '| | |',
-      '|---|---|',
-      `| Site | \`${scan.root_url}\` |`,
-      `| Pages tested | ${conformance.pagesTested} |`,
-      `| Score | **${summary.score}/100** |`,
-      `| Issues | ${summary.totalIssuesDeduplicated} after deduplication, ${plural(summary.totalIssuesRaw, 'occurrence')} |`,
+      '| Site | Pages tested | Score | Issues |',
+      '|---|---:|---:|---|',
+      `| \`${scan.root_url}\` | ${conformance.pagesTested} | **${summary.score}/100** | ` +
+        `${summary.totalIssuesDeduplicated} after deduplication, ${plural(summary.totalIssuesRaw, 'occurrence')} |`,
     ].join('\n'),
     [
       '| Severity | Occurrences | Rules |',
