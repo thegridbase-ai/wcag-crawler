@@ -8,6 +8,11 @@ services:
     region: oregon
     plan: free
     healthCheckPath: /health
+    # Redeploy only when the server changes. Every deploy restarts the
+    # instance, and the free plan's SQLite is lost with it, running scans too.
+    buildFilter:
+      paths:
+        - packages/server/**
     envVars:
       - key: NODE_ENV
         value: production
@@ -18,6 +23,9 @@ services:
       # Render Free has 512 MB RAM; keep Playwright + axe-core within that limit.
       - key: MAX_BROWSER_CONCURRENCY
         value: 1
+      # The scanner restarts its browser and skips deep checks as memory nears this.
+      - key: MEMORY_LIMIT_MB
+        value: 512
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: ADMIN_EMAILS

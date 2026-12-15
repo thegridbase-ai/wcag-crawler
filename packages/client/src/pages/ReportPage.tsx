@@ -251,7 +251,12 @@ export function ReportPage() {
         </div>
       </div>
 
-      {report.conformance && <ConformanceOverview conformance={report.conformance} />}
+      {report.conformance && (
+        <ConformanceOverview
+          conformance={report.conformance}
+          deepChecksRequested={report.scan.config?.deepChecks !== false}
+        />
+      )}
 
       <div role="tablist" aria-label="Report sections" className="app-bar gap-1 pl-2">
         {tabs.map(t => (
