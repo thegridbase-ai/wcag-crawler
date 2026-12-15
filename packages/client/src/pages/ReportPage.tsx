@@ -13,6 +13,7 @@ import { CriteriaList } from '../components/conformance/CriteriaList';
 import { PageInsights } from '../components/conformance/PageInsights';
 import type { CriterionStatus, FullReport, Issue, PageSummary } from '../types';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { ScanUnavailable } from '../components/scan/ScanUnavailable';
 
 type SeverityFilter = 'critical' | 'serious' | 'moderate' | 'minor';
 type TabId = 'conformance' | 'issues' | 'pages';
@@ -39,6 +40,7 @@ export function ReportPage() {
   const [report, setReport] = useState<FullReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [missing, setMissing] = useState(false);
   const [rescanning, setRescanning] = useState(false);
   const [severityFilters, setSeverityFilters] = useState<Set<SeverityFilter>>(new Set(['critical', 'serious']));
   const [statusFilters, setStatusFilters] = useState<Set<CriterionStatus>>(new Set(['fail', 'review']));
@@ -124,7 +126,10 @@ export function ReportPage() {
         setReport(data);
         if (!data.conformance) setTab('issues');
       })
-      .catch((err) => setError(err.response?.data?.error || 'Failed to load report'))
+      .catch((err) => {
+        if (err.response?.status === 404) setMissing(true);
+        setError(err.response?.data?.error || 'Failed to load report');
+      })
       .finally(() => setLoading(false));
     scanApi.get(id).then((scan) => { if (scan.pages) setPages(scan.pages); }).catch(() => {});
   }, [id]);
@@ -180,6 +185,8 @@ export function ReportPage() {
       </div>
     );
   }
+
+  if (missing && id) return <ScanUnavailable scanId={id} />;
 
   if (error || !report) {
     return (
