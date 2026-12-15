@@ -22,6 +22,9 @@ export function rootSkipMessage(reason: string | null): string {
   if (/^http-5\d\d$/.test(reason)) {
     return `${prefix}: the site returned a server error (HTTP ${reason.slice(5)}). Try again later.`;
   }
+  if (reason.startsWith('offsite:')) {
+    return `${prefix}: this address redirects to another site (${reason.slice(8)}). Start the scan from that address instead.`;
+  }
   const message = `${prefix}: root URL was skipped — ${describeSkipReason(reason)}.`;
   return reason === 'auth-gated'
     ? `${message} If you have credentials, configure authentication under Advanced Options.`

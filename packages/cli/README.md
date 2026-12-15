@@ -36,7 +36,7 @@ Reports
 | `--max-depth <n>` | `3` | Link depth from the start URL, 1-10 |
 | `--concurrency <n>` | `3` | Pages tested in parallel, 1-5 |
 | `--exclude <pattern>` | | Skip matching URLs (`*` is a wildcard); repeatable |
-| `--ignore-robots` | | Crawl paths that robots.txt disallows |
+| `--ignore-robots` | | Crawl paths that robots.txt disallows (local addresses are never limited) |
 | `--no-deep-checks` | | axe-core only, no keyboard, focus and reflow tests |
 | `--out <dir>` | `accesspulse-report` | Output directory |
 | `--format <list>` | `html,json` | Any of `html`, `json`, `md` (fix list for a coding agent), `vpat` (draft ACR), `pdf` |

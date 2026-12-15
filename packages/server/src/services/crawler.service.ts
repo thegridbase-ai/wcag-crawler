@@ -2,8 +2,9 @@ import { chromium, Browser, BrowserContext, Cookie } from 'playwright';
 import type { ScanEventSink } from './scan-events.js';
 import { ScanConfig } from '../models/scan.model.js';
 import { PageModel } from '../models/page.model.js';
-import { normalizeUrl, isSameOrigin, shouldSkipUrl, resolveUrl, getUrlPattern } from '../utils/url.utils.js';
-import { resolveSkipReason, isErrorPageSignature } from '../utils/audit.utils.js';
+import { normalizeUrl, isLocalhostUrl, isSameOrigin, isSameSite, shouldSkipUrl, resolveUrl, getUrlPattern } from '../utils/url.utils.js';
+import { resolveSkipReason, isErrorPageSignature, type SkipReason } from '../utils/audit.utils.js';
+import { ALLOW_ALL, parseRobots, type RobotsRules } from '../utils/robots.js';
 import { logger } from '../utils/logger.js';
 import { getEffectiveBrowserConcurrency } from '../utils/resource-limits.js';
 import { nextBatchSize } from '../utils/crawl-limit.js';
@@ -19,6 +20,9 @@ interface CrawlResult {
   links: string[];
 }
 
+/** Disallowed links listed in the report; a site that disallows everything would otherwise fill it. */
+const MAX_ROBOTS_SKIPS_LISTED = 25;
+
 export class CrawlerService {
   private browser: Browser | null = null;
   private context: BrowserContext | null = null;
@@ -28,6 +32,8 @@ export class CrawlerService {
   private scanId: string = '';
   private config: ScanConfig | null = null;
   private rootOrigin: string = '';
+  private robots: RobotsRules = ALLOW_ALL;
+  private robotsSkips = 0;
   private isCancelled: boolean = false;
   private patternCounts: Map<string, number> = new Map();
   private readonly MAX_URLS_PER_PATTERN = 3;
@@ -56,6 +62,8 @@ export class CrawlerService {
     this.visited.clear();
     this.queue = [];
     this.patternCounts.clear();
+    this.robots = ALLOW_ALL;
+    this.robotsSkips = 0;
     this.isCancelled = false;
 
     const normalizedRoot = normalizeUrl(rootUrl);
@@ -126,6 +134,10 @@ export class CrawlerService {
         batch.map(item => this.crawlPage(item.url, item.depth, item.sourceUrl))
       );
 
+      // The start page is the first batch. Its redirect decides the origin, and
+      // robots.txt applies to the links found from here on.
+      if (attempted === 1 && results[0]) this.robots = await this.loadRobots(config);
+
       for (let i = 0; i < results.length; i++) {
         const result = results[i];
         if (result) {
@@ -181,6 +193,15 @@ export class CrawlerService {
       // Check for redirect duplicates: if the page redirected to an already-visited URL, skip it
       const finalUrl = normalizeUrl(page.url());
       if (finalUrl !== url) {
+        if (!isSameSite(finalUrl, url)) {
+          this.recordSkip(url, sourceUrl, `offsite:${new URL(finalUrl).hostname}`, {
+            httpStatus: response?.status() || 0,
+            loadTimeMs: Date.now() - startTime,
+          });
+          return null;
+        }
+        // example.com that redirects to www.example.com links to www pages
+        if (depth === 0) this.rootOrigin = new URL(finalUrl).origin;
         if (this.visited.has(finalUrl)) {
           logger.debug(`Skipping redirect duplicate: ${safeUrl} → ${redactUrlCredentials(finalUrl)}`);
           await page.close();
@@ -210,19 +231,7 @@ export class CrawlerService {
       }
 
       if (skipReason) {
-        logger.info(`Skipping non-auditable page: ${safeUrl}`, { httpStatus, skipReason, contentType });
-        const skippedRecord = PageModel.create(this.scanId, url, sourceUrl);
-        PageModel.updateStatus(skippedRecord.id, 'skipped', {
-          http_status: httpStatus,
-          skip_reason: skipReason,
-          load_time_ms: loadTimeMs,
-        });
-        this.io?.to(this.scanId).emit('crawl:page:skipped', {
-          scanId: this.scanId,
-          url: safeUrl,
-          reason: skipReason,
-          httpStatus,
-        });
+        this.recordSkip(url, sourceUrl, skipReason, { httpStatus, loadTimeMs });
         await page.close();
         return null;
       }
@@ -271,6 +280,47 @@ export class CrawlerService {
     }
   }
 
+  /** Keep a page that is not tested in the report, with the reason. */
+  private recordSkip(
+    url: string,
+    sourceUrl: string | undefined,
+    reason: SkipReason,
+    response?: { httpStatus: number; loadTimeMs: number },
+  ): void {
+    const safeUrl = redactUrlCredentials(url);
+    logger.info(`Skipping non-auditable page: ${safeUrl}`, { reason, ...response });
+    const record = PageModel.create(this.scanId, url, sourceUrl);
+    PageModel.updateStatus(record.id, 'skipped', {
+      http_status: response?.httpStatus,
+      skip_reason: reason,
+      load_time_ms: response?.loadTimeMs,
+    });
+    this.io?.to(this.scanId).emit('crawl:page:skipped', {
+      scanId: this.scanId,
+      url: safeUrl,
+      reason,
+      httpStatus: response?.httpStatus,
+    });
+  }
+
+  /** The site's robots.txt, fetched through the same guarded context as its pages. */
+  private async loadRobots(config: ScanConfig): Promise<RobotsRules> {
+    // A local or private address is the user's own site, and dev servers often disallow everything.
+    if (!config.respectRobotsTxt || isLocalhostUrl(this.rootOrigin)) return ALLOW_ALL;
+    const page = await this.context!.newPage();
+    try {
+      const response = await page.goto(`${this.rootOrigin}/robots.txt`, { waitUntil: 'commit', timeout: 10000 });
+      const isText = (response?.headers()['content-type'] ?? 'text/plain').includes('text/plain');
+      if (!response?.ok() || !isText) return ALLOW_ALL;
+      return parseRobots(await response.text(), 'A11yCrawler');
+    } catch (error) {
+      logger.warn('Could not read robots.txt', { error: redactCredentialText((error as Error).message) });
+      return ALLOW_ALL;
+    } finally {
+      await page.close();
+    }
+  }
+
   private processLinks(links: string[], currentUrl: string, currentDepth: number): void {
     if (!this.config || currentDepth >= this.config.maxDepth) {
       return;
@@ -288,6 +338,12 @@ export class CrawlerService {
         isSameOrigin(normalized, this.rootOrigin) &&
         !shouldSkipUrl(normalized, this.config.excludePatterns)
       ) {
+        if (!this.robots.isAllowed(normalized)) {
+          this.visited.add(normalized);
+          if (++this.robotsSkips <= MAX_ROBOTS_SKIPS_LISTED) this.recordSkip(normalized, currentUrl, 'robots');
+          continue;
+        }
+
         // Limit dynamic URL patterns (e.g., news.action?id=XXX) to avoid
         // wasting crawl budget on identical page templates
         const pattern = getUrlPattern(normalized);
