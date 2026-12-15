@@ -45,7 +45,14 @@ export function ConformanceOverview({
       <div className="tile flex-[2_1_560px]">
         <div className="flex flex-wrap items-center gap-2">
           <span className="tag tone-neutral">{conformance.target.label}</span>
-          <span className="tag tone-neutral">{conformance.pagesTested} pages tested</span>
+          <span className="tag tone-neutral">
+            {conformance.pagesTested} {conformance.pagesTested === 1 ? 'page' : 'pages'} tested
+          </span>
+          {!!conformance.pagesFailed && (
+            <span className="tag tone-urgent">
+              {conformance.pagesFailed} {conformance.pagesFailed === 1 ? 'page' : 'pages'} could not be tested
+            </span>
+          )}
         </div>
         <div className="mt-5 flex flex-wrap items-end gap-x-6 gap-y-3">
           <p className="hero-num" aria-hidden="true">{conformance.counts.fail}</p>
