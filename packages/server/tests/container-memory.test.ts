@@ -78,6 +78,19 @@ describe('watchContainerMemory', () => {
     expect(onLimit).toHaveBeenCalledTimes(1);
   });
 
+  it('reads a changing threshold on every check', () => {
+    vi.useFakeTimers();
+    let threshold = 0.9;
+    const onLimit = vi.fn();
+    watchContainerMemory(() => threshold, onLimit, 200, () => 0.85);
+
+    vi.advanceTimersByTime(600);
+    expect(onLimit).not.toHaveBeenCalled();
+    threshold = 0.8;
+    vi.advanceTimersByTime(200);
+    expect(onLimit).toHaveBeenCalledWith(0.85);
+  });
+
   it('stops when asked and does nothing without a limit', () => {
     vi.useFakeTimers();
     const onLimit = vi.fn();

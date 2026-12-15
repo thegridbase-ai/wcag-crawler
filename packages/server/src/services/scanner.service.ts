@@ -26,7 +26,11 @@ const RESTART_BROWSER_AT = 0.6;
 const SKIP_DEEP_CHECKS_AT = 0.7;
 // A page can still climb fast (a keyboard walk on a long page went from 70%
 // to the limit in about two seconds), so a watcher closes its tab first.
-const CLOSE_PAGE_AT = 0.82;
+// Closing it during the deep checks keeps the page's axe-core results, so
+// that happens sooner; heavy pages briefly reach about 87% in axe-core and
+// finish, and closing them there loses the whole page.
+const CLOSE_PAGE_DURING_DEEP_CHECKS_AT = 0.82;
+const CLOSE_PAGE_AT = 0.9;
 
 function launchBrowser(): Promise<Browser> {
   return chromium.launch({
@@ -210,7 +214,8 @@ export class ScannerService {
 
     // Losing this tab is better than the host restarting the whole server.
     const memory = { phase: 'loading', closedAt: null as number | null };
-    const stopWatching = watchContainerMemory(CLOSE_PAGE_AT, pressure => {
+    const closeAt = () => (memory.phase === 'the deep checks' ? CLOSE_PAGE_DURING_DEEP_CHECKS_AT : CLOSE_PAGE_AT);
+    const stopWatching = watchContainerMemory(closeAt, pressure => {
       memory.closedAt = Math.round(pressure * 100);
       logger.warn(`Closing ${safePageUrl}: memory reached ${memory.closedAt}% during ${memory.phase}`);
       playwrightPage.close().catch(() => {});
