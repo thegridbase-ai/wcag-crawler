@@ -13,5 +13,5 @@ export function GoogleSignInButton() {
 
   if (!configured) return null;
   // Google shows its own placeholder above the real button for a moment while it loads.
-  return <div ref={containerRef} className="h-10 overflow-hidden" />;
+  return <div ref={containerRef} className="h-8 overflow-hidden" />;
 }

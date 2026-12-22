@@ -30,11 +30,11 @@ const SEVERITY_CONFIG: Record<SeverityFilter, { label: string; dot: string }> = 
 };
 
 const EXPORTS: Array<{ format: ExportFormat | 'fix'; label: string; hint: string; icon: typeof FileText; ext: string }> = [
-  { format: 'vpat', label: 'Draft VPAT (HTML)', hint: 'For buyers who ask for one', icon: FileCheck2, ext: 'html' },
-  { format: 'vpat-pdf', label: 'Draft VPAT (PDF)', hint: 'To print or send', icon: FileCheck2, ext: 'pdf' },
   { format: 'html', label: 'Report (HTML)', hint: 'Every problem and how to fix it', icon: FileText, ext: 'html' },
   { format: 'pdf', label: 'Report (PDF)', hint: 'To print or send', icon: FileDown, ext: 'pdf' },
   { format: 'fix', label: 'Fix list (Markdown)', hint: 'For developers and AI assistants', icon: Wrench, ext: 'md' },
+  { format: 'vpat', label: 'Draft VPAT (HTML)', hint: 'For buyers who ask for one', icon: FileCheck2, ext: 'html' },
+  { format: 'vpat-pdf', label: 'Draft VPAT (PDF)', hint: 'To print or send', icon: FileCheck2, ext: 'pdf' },
   { format: 'json', label: 'Raw data (JSON)', hint: 'For other software', icon: Braces, ext: 'json' },
 ];
 
