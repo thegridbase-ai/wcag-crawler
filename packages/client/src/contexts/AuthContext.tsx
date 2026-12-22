@@ -154,6 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       size: 'medium',
       text: 'signin_with',
       shape: 'pill',
+      locale: 'en',
     });
   }, [googleReady]);
 
