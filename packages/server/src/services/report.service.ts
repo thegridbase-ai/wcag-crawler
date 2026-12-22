@@ -8,6 +8,7 @@ import { PageCheckModel } from '../models/page-check.model.js';
 import { buildConformance, criteriaOfTags, type ConformanceReport } from '../standards/conformance.js';
 import { resolveTarget } from '../standards/scope.js';
 import type { KeyboardSummary } from '../checks/deep-checks.js';
+import { calculateScore } from './score.js';
 
 export interface PageInsight {
   url: string;
@@ -160,34 +161,18 @@ export class ReportService {
   private calculateSummary(scan: Scan, issues: Issue[], _sharedComponents: SharedComponent[]): ReportSummary {
     const counts = IssueModel.countByScanId(scan.id);
 
-    // Count unique issues (deduplicated)
-    const sharedIssueIds = new Set<string>();
-    const seenSharedIssues = new Map<string, string>(); // key -> first issue id
-
+    // One per place to fix: a shared element counts once, not once per page.
+    const places = { critical: 0, serious: 0, moderate: 0, minor: 0 };
+    const seenShared = new Set<string>();
     for (const issue of issues) {
       if (issue.is_shared_component && issue.shared_component_group) {
         const key = `${issue.shared_component_group}:${issue.axe_rule_id}:${issue.target_selector || ''}`;
-        if (!seenSharedIssues.has(key)) {
-          seenSharedIssues.set(key, issue.id);
-        }
-        sharedIssueIds.add(issue.id);
+        if (seenShared.has(key)) continue;
+        seenShared.add(key);
       }
+      places[issue.impact]++;
     }
-
-    const uniqueSharedIssues = seenSharedIssues.size;
-    const pageSpecificIssues = issues.filter(i => !i.is_shared_component).length;
-    const totalIssuesDeduplicated = uniqueSharedIssues + pageSpecificIssues;
-
-    // Calculate score (0-100)
-    // Formula: 100 - (weighted issues / pages) * penalty
-    const totalPages = scan.total_pages || 1;
-    const weightedIssues =
-      counts.critical * 25 +
-      counts.serious * 10 +
-      counts.moderate * 3 +
-      counts.minor * 1;
-    const issuesPerPage = weightedIssues / totalPages;
-    const score = Math.max(0, Math.min(100, Math.round(100 - issuesPerPage * 2)));
+    const totalIssuesDeduplicated = places.critical + places.serious + places.moderate + places.minor;
 
     // Top rules and count unique rules per severity
     const ruleCounts = new Map<string, { count: number; impact: string }>();
@@ -215,17 +200,12 @@ export class ReportService {
       .slice(0, 10);
 
     return {
-      score,
+      score: calculateScore(counts, scan.total_pages || 1),
       totalPages: scan.total_pages || 0,
       totalIssuesRaw: counts.total,
       totalIssuesDeduplicated,
       totalRuleTypes: countDistinctRuleTypes(issues),
-      bySeverity: {
-        critical: counts.critical,
-        serious: counts.serious,
-        moderate: counts.moderate,
-        minor: counts.minor,
-      },
+      bySeverity: places,
       ruleCountBySeverity: {
         critical: rulesBySeverity.critical.size,
         serious: rulesBySeverity.serious.size,
@@ -336,22 +316,13 @@ export class ReportService {
     if (!scan) return;
 
     const counts = IssueModel.countByScanId(scanId);
-    const totalPages = scan.total_pages || 1;
-    const weightedIssues =
-      counts.critical * 25 +
-      counts.serious * 10 +
-      counts.moderate * 3 +
-      counts.minor * 1;
-    const issuesPerPage = weightedIssues / totalPages;
-    const score = Math.max(0, Math.min(100, Math.round(100 - issuesPerPage * 2)));
-
     ScanModel.updateCounts(scanId, {
       total_issues: counts.total,
       critical_count: counts.critical,
       serious_count: counts.serious,
       moderate_count: counts.moderate,
       minor_count: counts.minor,
-      score,
+      score: calculateScore(counts, scan.total_pages || 1),
     });
   }
 }

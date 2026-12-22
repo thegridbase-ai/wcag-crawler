@@ -42,7 +42,7 @@ The same problem in a header or footer that all pages share is listed once, with
 
 ## The score
 
-The score starts at 100 and goes down with each problem, and more for serious ones. Use it to compare two scans of the same site. It is not a measure of compliance.
+The score is 100 when the scan finds nothing. Each problem lowers it, serious ones more. It is an average over the pages. Use it to compare two scans of the same site. It is not a measure of compliance.
 
 ## The draft VPAT
 
