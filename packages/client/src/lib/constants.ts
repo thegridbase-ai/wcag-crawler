@@ -56,7 +56,7 @@ export const DEFAULT_SCAN_CONFIG = {
 };
 
 const REPOSITORY = 'https://github.com/thegridbase-ai/wcag-crawler';
-const REPOSITORY_IS_PUBLIC = false;
+const REPOSITORY_IS_PUBLIC = true;
 
 /** Null while the repository is private, because its links would lead visitors to a 404. */
 export const SOURCE_URL: string | null = REPOSITORY_IS_PUBLIC ? REPOSITORY : null;
