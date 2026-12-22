@@ -70,7 +70,7 @@ Check every pull request, so new problems are caught before they go live:
 
 ## What it checks
 
-| | |
+| Area | What it looks at |
 |---|---|
 | **Keyboard** | Can people reach every link, button and form without a mouse, and see where they are? |
 | **Text** | Does the text stand out enough from its background? |
