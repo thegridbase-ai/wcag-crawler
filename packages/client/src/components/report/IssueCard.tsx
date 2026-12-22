@@ -361,7 +361,7 @@ export function IssueCard({ issue, showAffectedPages = false }: IssueCardProps) 
                         <ul className="space-y-2">
                           <li className="flex items-start gap-2 text-sm text-foreground">
                             <span className="w-5 h-5 rounded-full bg-tone-success text-tone-success-fg text-xs flex items-center justify-center flex-shrink-0 mt-0.5">1</span>
-                            <span>Identify the element with the issue</span>
+                            <span>Find the element with the problem</span>
                           </li>
                           <li className="flex items-start gap-2 text-sm text-foreground">
                             <span className="w-5 h-5 rounded-full bg-tone-success text-tone-success-fg text-xs flex items-center justify-center flex-shrink-0 mt-0.5">2</span>

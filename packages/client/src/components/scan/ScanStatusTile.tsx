@@ -45,7 +45,7 @@ function detailText(status: ScanStatus | null, progress: ScanProgress, config: S
         : `${found}, up to ${config.maxPages}. The checks start after this.`;
     }
     case 'scanning': return `Page ${Math.min(progress.done + 1, progress.testable)} of ${progress.testable}`;
-    case 'analyzing': return 'Merging repeated issues and working out the score.';
+    case 'analyzing': return 'Merging repeated problems and working out the score.';
     case 'complete': return 'Opening the report.';
     default: return 'Connecting to the scanner.';
   }

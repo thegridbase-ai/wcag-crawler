@@ -14,8 +14,8 @@ function PageState({ page }: { page: PageSummary }) {
   if (page.status === 'error') return <span className="tag tone-urgent">Could not open</span>;
   if (page.status === 'pending') return <span className="text-meta text-foreground-muted">Waiting</span>;
   return page.issueCount > 0
-    ? <span className="tag tone-urgent">{page.issueCount} {page.issueCount === 1 ? 'issue' : 'issues'}</span>
-    : <span className="tag tone-success">No issues</span>;
+    ? <span className="tag tone-urgent">{page.issueCount} {page.issueCount === 1 ? 'problem' : 'problems'}</span>
+    : <span className="tag tone-success">No problems</span>;
 }
 
 function PageIcon({ page }: { page: PageSummary }) {
@@ -62,7 +62,7 @@ export function ScanPages({ pages, progress, status }: ScanPagesProps) {
 
       <div className="flex flex-[1_1_300px] flex-col gap-4">
         <section className="tile" aria-labelledby="scan-issues-heading">
-          <h2 id="scan-issues-heading" className="text-display-label">Issues found so far</h2>
+          <h2 id="scan-issues-heading" className="text-display-label">Problems found so far</h2>
           {progress.done === 0 ? (
             <p className="mt-2 text-foreground-muted">
               {status === 'scanning' ? 'The first page is being checked.' : 'The count starts with the checks, after the pages are found.'}

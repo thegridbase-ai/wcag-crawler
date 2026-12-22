@@ -5,22 +5,13 @@ export const SEVERITY_COLORS = {
   minor: { tone: 'tone-info', dot: 'bg-cat-blue', bar: 'bg-cat-blue' },
 } as const;
 
-export const REGION_ICONS = {
-  header: '🔝',
-  nav: '🧭',
-  footer: '🔻',
-  aside: '📎',
-  main: '📄',
-  unknown: '❓',
-} as const;
-
 export const STATUS_LABELS = {
-  pending: 'Pending',
-  crawling: 'Crawling',
-  scanning: 'Scanning',
-  analyzing: 'Analyzing',
-  complete: 'Complete',
-  failed: 'Failed',
+  pending: 'Waiting',
+  crawling: 'Finding pages',
+  scanning: 'Checking pages',
+  analyzing: 'Building the report',
+  complete: 'Done',
+  failed: 'Not finished',
 } as const;
 
 export const VIEWPORT_PRESETS = [

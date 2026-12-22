@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { Trash2, ExternalLink, Loader2 } from 'lucide-react';
 import { scanApi } from '../lib/api';
 import { scanStorage } from '../lib/storage';
+import { formatServerDate } from '../lib/dates';
+import { STATUS_LABELS } from '../lib/constants';
 import { EmptyState } from '../components/common/EmptyState';
 import type { Scan } from '../types';
 import { useAuth } from '../contexts/AuthContext';
@@ -34,7 +36,7 @@ export function ScanHistoryPage() {
   }, [state.authenticated]);
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this scan?')) return;
+    if (!confirm('Delete this scan and its report?')) return;
 
     try {
       await scanApi.delete(id);
@@ -44,16 +46,6 @@ export function ScanHistoryPage() {
       scanStorage.remove(id);
       setScans(scans.filter((s) => s.id !== id));
     }
-  };
-
-  const formatDate = (date: string) => {
-    return new Date(date).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
   };
 
   if (loading) {
@@ -68,18 +60,18 @@ export function ScanHistoryPage() {
   return (
     <section className="tile" aria-labelledby="history-heading">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <h1 id="history-heading" className="text-section-heading">Scan History</h1>
-        {scans.length > 0 && <span className="text-meta text-foreground-muted">{scans.length} scans</span>}
+        <h1 id="history-heading" className="text-section-heading">Scan history</h1>
+        {scans.length > 0 && <span className="text-meta text-foreground-muted">{scans.length} {scans.length === 1 ? 'scan' : 'scans'}</span>}
       </div>
 
       {scans.length === 0 ? (
         <EmptyState
           icon={<ExternalLink className="h-6 w-6" strokeWidth={1.8} />}
           title="No scans yet"
-          description="Start a new scan to see your history here."
+          description="Check a website and its report will be listed here."
           action={
             <Link to="/" className="btn btn-accent">
-              Start New Scan
+              Check a website
             </Link>
           }
         />
@@ -99,13 +91,13 @@ export function ScanHistoryPage() {
                   <Link to={href} className="row-title block wrap-anywhere hover:text-link">
                     {scan.root_url}
                   </Link>
-                  <span className={`tag mt-1 capitalize sm:hidden ${tone}`}>{scan.status}</span>
+                  <span className={`tag mt-1 sm:hidden ${tone}`}>{STATUS_LABELS[scan.status]}</span>
                   <p className="text-secondary text-foreground-muted">
                     {scan.status === 'complete' && scan.score !== null ? `Score ${scan.score} · ` : ''}
-                    {scan.total_pages} pages · {scan.total_issues || 0} issues · {formatDate(scan.created_at)}
+                    {scan.total_pages > 0 && `${scan.total_pages} ${scan.total_pages === 1 ? 'page' : 'pages'} · `}{formatServerDate(scan.created_at)}
                   </p>
                 </div>
-                <span className={`tag hidden capitalize sm:inline-flex ${tone}`}>{scan.status}</span>
+                <span className={`tag hidden sm:inline-flex ${tone}`}>{STATUS_LABELS[scan.status]}</span>
                 <button
                   type="button"
                   onClick={() => handleDelete(scan.id)}
