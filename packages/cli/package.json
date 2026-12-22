@@ -1,7 +1,7 @@
 {
   "name": "accesspulse",
-  "version": "0.1.1",
-  "description": "Crawl a website and test it against WCAG 2.0, 2.1 or 2.2 from your terminal or CI: axe-core plus keyboard, focus, reflow and text-spacing checks, with HTML, JSON and Markdown reports.",
+  "version": "0.2.0",
+  "description": "Find accessibility problems on a website and see how to fix them. Tests every page against WCAG from your terminal or CI.",
   "type": "module",
   "bin": {
     "accesspulse": "dist/accesspulse.js"

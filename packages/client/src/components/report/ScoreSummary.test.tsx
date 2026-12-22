@@ -25,17 +25,17 @@ const summary: ReportSummary = {
 };
 
 describe('ScoreSummary metric terminology', () => {
-  it('distinguishes deduplicated findings from distinct axe rules', () => {
+  it('tells places to fix apart from kinds of problem', () => {
     const markup = renderToStaticMarkup(<ScoreSummary summary={summary} />);
 
-    expect(markup).toContain('Deduplicated Findings');
-    expect(markup).toContain('Rule Types by Severity');
-    expect(markup).toContain('2 distinct rules');
-    expect(markup).toContain('A rule can appear in more than one severity group');
+    expect(markup).toContain('Places to fix');
+    expect(markup).toContain('Kinds of problem by severity');
+    expect(markup).toContain('2 in total');
+    expect(markup).toContain('One kind of problem can have more than one severity');
     expect(markup).not.toContain('2 unique issues');
   });
 
-  it('labels severity groups honestly when an older server omits the distinct-rule total', () => {
+  it('adds up the severities when an older server omits the total', () => {
     const legacySummary: ReportSummary = {
       ...summary,
       totalRuleTypes: undefined,
@@ -43,7 +43,7 @@ describe('ScoreSummary metric terminology', () => {
 
     const markup = renderToStaticMarkup(<ScoreSummary summary={legacySummary} />);
 
-    expect(markup).toContain('3 rule groups');
-    expect(markup).not.toContain('undefined distinct');
+    expect(markup).toContain('3 in total');
+    expect(markup).not.toContain('undefined');
   });
 });

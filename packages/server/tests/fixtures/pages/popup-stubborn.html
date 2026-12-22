@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><title>Popup without a close button</title><style>
+body{margin:0;font-family:sans-serif}a:focus,button:focus{outline:3px solid #b00}
+.silent:focus{outline:none}
+.layer{position:fixed;inset:0;background:rgba(0,0,0,.5)}#box{margin:200px auto;width:400px;background:#fff;padding:16px}
+</style></head><body>
+<main><h1>Shop</h1><a href="/a">First</a> <a class="silent" href="/b">No focus ring</a> <a href="/c">Third</a> <a href="/d">Fourth</a>
+<a href="/e">Fifth</a> <a href="/f">Sixth</a> <a href="/g">Seventh</a></main>
+<div class="layer"><div id="box" role="dialog" aria-modal="true" aria-label="Your privacy"><button type="button">Accept all</button> <button type="button">Reject all</button></div></div>
+<script>const box=document.getElementById('box');const items=[...box.querySelectorAll('button,a')];items[0].focus();
+document.addEventListener('keydown',e=>{if(box.getClientRects().length===0)return;
+
+if(e.key!=='Tab')return;e.preventDefault();const i=items.indexOf(document.activeElement);items[(i+(e.shiftKey?-1:1)+items.length)%items.length].focus();});
+document.getElementById('box').addEventListener('click',()=>{document.title='chosen';});</script>
+</body></html>

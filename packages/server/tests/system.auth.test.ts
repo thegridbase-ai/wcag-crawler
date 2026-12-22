@@ -13,7 +13,7 @@ const verifier: IdentityVerifier = {
   async verify(token) {
     return {
       sub: token,
-      email: token === 'admin' ? 'cankilic.mail@gmail.com' : 'user@example.com',
+      email: token === 'admin' ? 'admin@example.com' : 'user@example.com',
       emailVerified: true,
       name: null,
       pictureUrl: null,
@@ -28,7 +28,7 @@ describe('system route authorization', () => {
     const app = express();
     app.use(createOptionalAuthMiddleware({
       verifier,
-      adminEmails: ['cankilic.mail@gmail.com'],
+      adminEmails: ['admin@example.com'],
     }));
     app.use('/api/system', createSystemRoutes());
 

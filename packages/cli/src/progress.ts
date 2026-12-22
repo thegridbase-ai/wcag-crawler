@@ -21,7 +21,7 @@ export function createProgressSink(rootUrl: string, writeLine: (line: string) =>
     'scan:status': ({ status }) => {
       if (status === 'crawling') writeLine(`Crawling ${rootUrl}`);
       if (status === 'scanning') writeLine(`Testing ${found} page${found === 1 ? '' : 's'}`);
-      if (status === 'analyzing') writeLine('Grouping shared components and duplicate pages');
+      if (status === 'analyzing') writeLine('Building the report');
     },
     'crawl:page:found': () => {
       found++;

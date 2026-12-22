@@ -23,7 +23,7 @@ describe('createProgressSink', () => {
       'Testing 2 pages',
       '  [1/2] /  1 issue',
       '  [2/2] /about  error: timeout',
-      'Grouping shared components and duplicate pages',
+      'Building the report',
     ]);
   });
 

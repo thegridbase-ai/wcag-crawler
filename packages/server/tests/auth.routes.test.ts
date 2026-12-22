@@ -16,7 +16,7 @@ const { createReportRoutes } = await import('../src/routes/report.routes.js');
 const { ScanModel } = await import('../src/models/scan.model.js');
 const { createScanCreationRateLimiter } = await import('../src/auth/scan-rate-limit.js');
 
-const ADMIN_EMAIL = 'cankilic.mail@gmail.com';
+const ADMIN_EMAIL = 'admin@example.com';
 const ioStub = { to: () => ({ emit: () => {} }) } as unknown as SocketServer;
 let runnerConfigs: ScanConfig[] = [];
 

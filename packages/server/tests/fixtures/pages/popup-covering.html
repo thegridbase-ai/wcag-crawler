@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><title>Popup covers the page</title><style>
+body{margin:0;font-family:sans-serif}a:focus,button:focus{outline:3px solid #b00}
+.silent:focus{outline:none}
+.layer{position:fixed;inset:0;overflow:auto}.shade{position:fixed;inset:0;background:rgba(0,0,0,.5)}.box{position:relative;margin:200px auto;width:400px;background:#fff;padding:16px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style></head><body>
+<main><h1>Shop</h1><a href="/a">First</a> <a class="silent" href="/b">No focus ring</a> <a href="/c">Third</a> <a href="/d">Fourth</a>
+<a href="/e">Fifth</a> <a href="/f">Sixth</a> <a href="/g">Seventh</a></main>
+<div class="layer"><div class="shade"></div><div class="box"><h2>Where are we shipping to?</h2>
+<button type="button" id="x"><span class="sr">Close</span><svg width="16" height="16" aria-hidden="true"></svg></button>
+<button type="button" id="ok">Confirm</button></div></div>
+<script>document.getElementById('x').addEventListener('click',()=>document.querySelector('.layer').remove());
+document.getElementById('ok').addEventListener('click',()=>{document.title='confirmed';});</script>
+</body></html>

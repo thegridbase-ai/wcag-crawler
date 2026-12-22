@@ -3,7 +3,8 @@ import { io, Socket } from 'socket.io-client';
 import { socketJoinPayloadForScan } from '../lib/access-headers';
 import { SocketRoomRegistry } from '../lib/socket-room-registry';
 
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'https://wcag-crawler-server.onrender.com';
+/** Empty means the address the web app itself was opened from. */
+const SOCKET_URL: string = import.meta.env.VITE_SOCKET_URL || '';
 
 // Singleton socket instance
 let socketInstance: Socket | null = null;
@@ -11,7 +12,7 @@ const roomRegistry = new SocketRoomRegistry(socketJoinPayloadForScan);
 
 function getSocket(): Socket {
   if (!socketInstance) {
-    socketInstance = io(SOCKET_URL, {
+    socketInstance = io(SOCKET_URL || window.location.origin, {
       transports: ['websocket', 'polling'],
       autoConnect: true,
       reconnection: true,

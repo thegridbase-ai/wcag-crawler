@@ -6,15 +6,16 @@ import { SOURCE_URL } from '../../lib/constants';
 import { LogoMark } from './Logo';
 import { useServerWarmup } from '../../hooks/useServerWarmup';
 
+/** Shown only when visitors have to wait; a scanner that works needs no label. */
 const STATUS = {
-  ready: { dot: 'bg-dot-ok', label: 'Scanner ready' },
-  waking: { dot: 'bg-dot-warn', label: 'Scanner waking' },
+  ready: null,
+  checking: null,
+  waking: { dot: 'bg-dot-warn', label: 'Scanner starting' },
   down: { dot: 'bg-dot-error', label: 'Scanner offline' },
-  checking: { dot: 'bg-dot-off', label: 'Checking scanner' },
 } as const;
 
 export function Header() {
-  const { state, role, signOut } = useAuth();
+  const { state, role, viewAs, signOut } = useAuth();
   const warmup = useServerWarmup();
   const status = STATUS[warmup.status];
 
@@ -26,8 +27,12 @@ export function Header() {
       </Link>
 
       <span className="status hidden md:inline-flex" role="status">
-        <span className={`dot ${status.dot}`} aria-hidden="true" />
-        {status.label}
+        {status && (
+          <>
+            <span className={`dot ${status.dot}`} aria-hidden="true" />
+            {status.label}
+          </>
+        )}
       </span>
 
       <nav aria-label="Main" className="ml-auto flex items-center gap-1">
@@ -35,12 +40,14 @@ export function Header() {
           Scan
         </NavLink>
         <NavLink to="/history" className={({ isActive }) => `nav-pill ${isActive ? 'is-current' : ''}`}>
-          <History className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+          <History className="hidden h-4 w-4 sm:block" strokeWidth={1.8} aria-hidden="true" />
           History
         </NavLink>
-        <NavLink to="/pricing" className={({ isActive }) => `nav-pill ${isActive ? 'is-current' : ''}`}>
-          Pricing
-        </NavLink>
+        {viewAs && (
+          <NavLink to="/pricing" className={({ isActive }) => `nav-pill ${isActive ? 'is-current' : ''}`}>
+            Pricing
+          </NavLink>
+        )}
       </nav>
 
       {SOURCE_URL && (

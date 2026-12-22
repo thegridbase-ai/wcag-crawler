@@ -10,7 +10,7 @@ const { UserModel } = await import('../src/models/user.model.js');
 const { createScanCapability } = await import('../src/auth/scan-access.js');
 const { createSocketAccessAuthorizer } = await import('../src/auth/socket-access.js');
 
-const ADMIN_EMAIL = 'cankilic.mail@gmail.com';
+const ADMIN_EMAIL = 'admin@example.com';
 const verifier: IdentityVerifier = {
   async verify(token) {
     if (token === 'owner-token') return {

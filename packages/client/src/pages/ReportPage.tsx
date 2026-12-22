@@ -9,12 +9,13 @@ import { useAuth } from '../contexts/AuthContext';
 import { FullReportLink, LockedFindings, LockedReportCard } from '../components/purchase/LockedReport';
 import { ScoreSummary } from '../components/report/ScoreSummary';
 import { PagesList } from '../components/report/PagesList';
+import { problemGroups } from '../lib/problem-groups';
 import { PageIssues } from '../components/report/PageIssues';
 import { ConformanceOverview } from '../components/conformance/ConformanceOverview';
 import { ConformanceGrid } from '../components/conformance/ConformanceGrid';
 import { CriteriaList } from '../components/conformance/CriteriaList';
 import { PageInsights } from '../components/conformance/PageInsights';
-import type { CriterionStatus, FullReport, Issue, PageSummary, ScanConfig } from '../types';
+import type { CriterionStatus, FullReport, PageSummary, ScanConfig } from '../types';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { ScanUnavailable } from '../components/scan/ScanUnavailable';
 
@@ -29,12 +30,12 @@ const SEVERITY_CONFIG: Record<SeverityFilter, { label: string; dot: string }> = 
 };
 
 const EXPORTS: Array<{ format: ExportFormat | 'fix'; label: string; hint: string; icon: typeof FileText; ext: string }> = [
-  { format: 'vpat', label: 'Draft VPAT (HTML)', hint: 'Conformance report, WCAG tables', icon: FileCheck2, ext: 'html' },
-  { format: 'vpat-pdf', label: 'Draft VPAT (PDF)', hint: 'Print-ready', icon: FileCheck2, ext: 'pdf' },
-  { format: 'html', label: 'Issue report (HTML)', hint: 'Every finding with fixes', icon: FileText, ext: 'html' },
-  { format: 'pdf', label: 'Issue report (PDF)', hint: 'Print-ready', icon: FileDown, ext: 'pdf' },
-  { format: 'fix', label: 'Fix report (Markdown)', hint: 'For your coding agent', icon: Wrench, ext: 'md' },
-  { format: 'json', label: 'Raw data (JSON)', hint: 'For CI and dashboards', icon: Braces, ext: 'json' },
+  { format: 'vpat', label: 'Draft VPAT (HTML)', hint: 'For buyers who ask for one', icon: FileCheck2, ext: 'html' },
+  { format: 'vpat-pdf', label: 'Draft VPAT (PDF)', hint: 'To print or send', icon: FileCheck2, ext: 'pdf' },
+  { format: 'html', label: 'Report (HTML)', hint: 'Every problem and how to fix it', icon: FileText, ext: 'html' },
+  { format: 'pdf', label: 'Report (PDF)', hint: 'To print or send', icon: FileDown, ext: 'pdf' },
+  { format: 'fix', label: 'Fix list (Markdown)', hint: 'For developers and AI assistants', icon: Wrench, ext: 'md' },
+  { format: 'json', label: 'Raw data (JSON)', hint: 'For other software', icon: Braces, ext: 'json' },
 ];
 
 export function ReportPage() {
@@ -47,12 +48,12 @@ export function ReportPage() {
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const [rescanning, setRescanning] = useState(false);
-  const [severityFilters, setSeverityFilters] = useState<Set<SeverityFilter>>(new Set(['critical', 'serious']));
+  const [severityFilters, setSeverityFilters] = useState<Set<SeverityFilter>>(new Set(['critical', 'serious', 'moderate', 'minor']));
   const [statusFilters, setStatusFilters] = useState<Set<CriterionStatus>>(new Set(['fail', 'review']));
   const [selectedCriterion, setSelectedCriterion] = useState<string | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [pages, setPages] = useState<PageSummary[]>([]);
-  const [tab, setTab] = useState<TabId>('conformance');
+  const [tab, setTab] = useState<TabId>('issues');
   const exportRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<Record<TabId, HTMLButtonElement | null>>({ conformance: null, issues: null, pages: null });
   useDocumentTitle(report ? `Report for ${(() => { try { return new URL(report.scan.root_url).hostname; } catch { return report.scan.root_url; } })()}` : 'Report');
@@ -131,7 +132,6 @@ export function ReportPage() {
       .then((data) => {
         if (stale) return;
         setReport(data);
-        if (!data.conformance) setTab('issues');
       })
       .catch((err) => {
         if (stale) return;
@@ -143,34 +143,22 @@ export function ReportPage() {
     return () => { stale = true; };
   }, [id, viewAs]);
 
-  const filteredPages = useMemo(() => {
+  const groups = useMemo(() => {
     if (!report) return [];
-    // The free version shows its few samples whatever their severity.
-    const filterIssues = (issues: Issue[]) => issues.filter((issue) => report.access || severityFilters.has(issue.impact as SeverityFilter));
-    return [
-      ...report.sharedComponents.map((comp) => ({
-        url: comp.id,
-        title: `Shared: ${comp.label}`,
-        sourceUrl: null,
-        issues: filterIssues(comp.issues),
-        issueCount: filterIssues(comp.issues).length,
-        isShared: true,
-      })),
-      ...report.pageSpecificIssues.map((page) => ({
-        ...page,
-        issues: filterIssues(page.issues),
-        issueCount: filterIssues(page.issues).length,
-        isShared: false,
-      })),
-    ].filter((page) => page.issues.length > 0);
+    return problemGroups(
+      report.sharedComponents,
+      report.pageSpecificIssues,
+      // The free version shows its few samples whatever their severity.
+      issue => Boolean(report.access) || severityFilters.has(issue.impact as SeverityFilter),
+    );
   }, [report, severityFilters]);
 
   const tabs: Array<{ id: TabId; label: string; count?: number }> = useMemo(() => {
     if (!report) return [];
     const list: Array<{ id: TabId; label: string; count?: number }> = [];
-    if (report.conformance) list.push({ id: 'conformance', label: 'Conformance', count: report.conformance.counts.fail });
-    list.push({ id: 'issues', label: 'Issues', count: report.summary.totalIssuesDeduplicated });
-    list.push({ id: 'pages', label: 'Pages & keyboard', count: report.pageInsights?.length || pages.length });
+    list.push({ id: 'issues', label: 'Problems', count: report.summary.totalIssuesDeduplicated });
+    if (report.conformance) list.push({ id: 'conformance', label: 'WCAG rules', count: report.conformance.criteria.length });
+    list.push({ id: 'pages', label: 'Pages', count: report.pageInsights?.length || pages.length });
     return list;
   }, [report, pages.length]);
 
@@ -227,7 +215,7 @@ export function ReportPage() {
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => handleRescan()} disabled={rescanning} className="btn btn-line">
             {rescanning ? <Loader2 className="spin h-4 w-4" strokeWidth={1.8} aria-hidden="true" /> : <RefreshCw className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />}
-            Rescan
+            Scan again
           </button>
           {access ? <FullReportLink scanId={report.scan.id} /> : <div className="relative" ref={exportRef}>
             <button
@@ -238,7 +226,7 @@ export function ReportPage() {
               className="btn btn-accent"
             >
               <Download className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-              Export
+              Download
               <ChevronDown className={`h-4 w-4 ${exportOpen ? 'rotate-180' : ''}`} strokeWidth={1.8} aria-hidden="true" />
             </button>
             {exportOpen && (
@@ -322,8 +310,8 @@ export function ReportPage() {
         <div role="tabpanel" id="panel-conformance" aria-labelledby="tab-conformance" className="flex flex-col gap-4">
           <section aria-labelledby="matrix-heading" className="tile">
             <div className="mb-4">
-              <h2 id="matrix-heading" className="text-section-heading">Success criteria at a glance</h2>
-              <p className="text-secondary text-foreground-muted">Select a criterion to see its evidence and how to test it by hand.</p>
+              <h2 id="matrix-heading" className="text-section-heading">WCAG rules at a glance</h2>
+              <p className="text-secondary text-foreground-muted">Select a rule to see what the scan found and how to test it by hand.</p>
             </div>
             <ConformanceGrid
               criteria={report.conformance.criteria}
@@ -332,7 +320,7 @@ export function ReportPage() {
             />
           </section>
           <section aria-labelledby="criteria-heading" className="tile">
-            <h2 id="criteria-heading" className="mb-4 text-section-heading">Criteria</h2>
+            <h2 id="criteria-heading" className="mb-4 text-section-heading">All rules</h2>
             <CriteriaList
               criteria={report.conformance.criteria}
               filters={statusFilters}
@@ -360,12 +348,12 @@ export function ReportPage() {
               <h2 className="text-section-heading">{access.shownIssues} {access.shownIssues === 1 ? 'finding' : 'findings'} in full</h2>
               <p className="text-secondary text-foreground-muted">Open one to see what every finding looks like in the full report.</p>
             </div>
-          ) : <div className="tile flex flex-wrap items-center justify-between gap-3">
+          ) : report.summary.totalIssuesDeduplicated > 0 && <div className="tile">
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by severity">
               <span className="caps mr-1 flex items-center gap-2">
                 <Filter className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />Severity
               </span>
-              {(Object.entries(SEVERITY_CONFIG) as [SeverityFilter, typeof SEVERITY_CONFIG[SeverityFilter]][]).map(([severity, config]) => (
+              {(Object.entries(SEVERITY_CONFIG) as [SeverityFilter, typeof SEVERITY_CONFIG[SeverityFilter]][]).filter(([severity]) => report.summary.bySeverity[severity] > 0).map(([severity, config]) => (
                 <button
                   key={severity}
                   type="button"
@@ -379,16 +367,8 @@ export function ReportPage() {
                 </button>
               ))}
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => setSeverityFilters(new Set(['critical', 'serious']))} className="btn btn-line btn-sm">
-                Critical &amp; serious
-              </button>
-              <button type="button" onClick={() => setSeverityFilters(new Set(['critical', 'serious', 'moderate', 'minor']))} className="btn btn-line btn-sm">
-                Show all
-              </button>
-            </div>
           </div>}
-          <PageIssues pages={filteredPages} />
+          <PageIssues pages={groups} />
         </div>
       )}
 

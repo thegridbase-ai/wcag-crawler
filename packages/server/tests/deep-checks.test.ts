@@ -12,10 +12,10 @@ let browser: Browser;
 beforeAll(async () => { browser = await chromium.launch(); });
 afterAll(async () => { await browser?.close(); });
 
-async function check(name: string, version: '2.1' | '2.2' = '2.2') {
+async function check(name: string, version: '2.1' | '2.2' = '2.2', edit = (html: string) => html) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   try {
-    await page.setContent(fixture(name));
+    await page.setContent(edit(fixture(name)));
     return await runDeepChecks(page, { target: { version, level: 'AA' }, readingOrder: true });
   } finally {
     await page.close();
@@ -58,6 +58,46 @@ describe('deep checks', () => {
     const result = await check('smooth-scroll.html');
     expect(result.findings).toEqual([]);
     expect(result.keyboard).toMatchObject({ completed: true, skipLink: 'ok', stops: 4 });
+  }, 60000);
+
+  it('closes a popup that keeps focus inside, then tests the page behind it', async () => {
+    const result = await check('popup-trap.html');
+    expect(result.keyboard?.popups).toEqual([{ label: 'Get our newsletter', closedWith: 'escape' }]);
+    expect(result.keyboard).toMatchObject({ completed: true, trap: false, stops: 7 });
+    expect(result.findings.map(f => f.target.label)).toEqual(['No focus ring']);
+  }, 60000);
+
+  it('reports a popup that covers the page once, not once per element behind it', async () => {
+    const result = await check('popup-covering.html');
+    expect(result.keyboard?.popups).toEqual([{ label: 'Where are we shipping to?', closedWith: 'button' }]);
+    expect(result.findings.map(f => f.ruleId)).toEqual(['ap-focus-obscured', 'ap-focus-not-visible']);
+    expect(result.findings[0].target.label).toBe('Where are we shipping to?');
+    expect(result.keyboard).toMatchObject({ completed: true, stops: 7 });
+
+    // 2.4.11 does not exist in 2.1, so there the popup is flagged for review instead.
+    const older = await check('popup-covering.html', '2.1');
+    expect(older.reviews.map(r => r.ruleId)).toEqual(['ap-popup-focus-review']);
+  }, 60000);
+
+  it('hides a popup it cannot close and asks for a manual check, without choosing for the user', async () => {
+    const result = await check('popup-stubborn.html');
+    expect(result.keyboard?.popups).toEqual([{ label: 'Your privacy', closedWith: 'forced' }]);
+    expect(result.reviews.map(r => r.ruleId)).toEqual(['ap-dialog-focus-review']);
+    expect(result.keyboard).toMatchObject({ completed: true, trap: false, stops: 7 });
+  }, 60000);
+
+  it('says so when a popup keeps the keyboard test away from the page', async () => {
+    // The script goes on holding focus after the popup is hidden.
+    const result = await check('popup-stubborn.html', '2.2', html => html.replace('if(box.getClientRects().length===0)return;', ''));
+    expect(result.keyboard).toMatchObject({ completed: false, stops: 0, popups: [{ label: 'Your privacy', closedWith: null }] });
+    expect(result.reviews.map(r => r.ruleId)).toEqual(['ap-dialog-focus-review', 'ap-popup-blocked-test']);
+  }, 60000);
+
+  it('leaves an app shell and a cookie bar alone', async () => {
+    const result = await check('popup-none.html');
+    expect(result.keyboard?.popups).toBeUndefined();
+    expect(result.keyboard).toMatchObject({ completed: true, stops: 6 });
+    expect(result.findings).toEqual([]);
   }, 60000);
 
   it('keeps its own marker attribute out of the reported HTML', async () => {

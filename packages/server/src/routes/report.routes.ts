@@ -7,11 +7,8 @@ import { isScanAccessible } from '../auth/scan-access.js';
 import { reportAccessFor, viewAsOf } from '../entitlements/view-as.js';
 import { toPreviewReport } from '../services/report-preview.js';
 import { generateVpatHtml } from '../services/vpat-export.js';
-import {
-  generateExportHtml,
-  generateFixReportMarkdown,
-  renderPdf,
-} from '../services/report-export.js';
+import { generateExportHtml } from '../services/html-report.js';
+import { generateFixReportMarkdown, renderPdf } from '../services/report-export.js';
 
 export function createReportRoutes(): Router {
   const router = Router();

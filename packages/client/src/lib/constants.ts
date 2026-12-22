@@ -30,23 +30,23 @@ export const VIEWPORT_PRESETS = [
 ] as const;
 
 export const WCAG_VERSIONS = [
-  { value: '2.0' as const, label: '2.0', description: 'Original 2008 standard, still referenced by Section 508.' },
-  { value: '2.1' as const, label: '2.1', description: 'Adds mobile, low-vision and cognitive criteria. Required by the ADA Title II rule.' },
-  { value: '2.2' as const, label: '2.2', description: 'Latest (2023). Adds focus not obscured, target size, dragging, accessible authentication.' },
+  { value: '2.0' as const, label: '2.0', description: 'The 2008 version. US Section 508 still uses it.' },
+  { value: '2.1' as const, label: '2.1', description: 'The usual choice. The ADA Title II rule asks for it.' },
+  { value: '2.2' as const, label: '2.2', description: 'The newest version. Includes everything above and more.' },
 ] as const;
 
 export const WCAG_LEVELS = [
   { value: 'A' as const, label: 'A', description: 'Minimum level.' },
   { value: 'AA' as const, label: 'AA', description: 'The level laws and contracts usually require.' },
-  { value: 'AAA' as const, label: 'AAA', description: 'Strictest; most AAA criteria need manual testing.' },
+  { value: 'AAA' as const, label: 'AAA', description: 'The strictest level. Rarely required.' },
 ] as const;
 
 export const STATUS_META = {
-  fail: { symbol: '✕', label: 'Fails', long: 'Failures found', tone: 'tone-urgent', dot: 'bg-dot-error' },
-  review: { symbol: '!', label: 'Needs review', long: 'Flagged for review', tone: 'tone-violet', dot: 'bg-dot-warn' },
-  pass: { symbol: '✓', label: 'No automated failures', long: 'Passed automated checks', tone: 'tone-success', dot: 'bg-dot-ok' },
-  manual: { symbol: '•', label: 'Manual test', long: 'Needs a person', tone: 'tone-info', dot: 'bg-cat-blue' },
-  na: { symbol: '–', label: 'Not applicable', long: 'Not applicable', tone: 'tone-neutral', dot: 'bg-dot-off' },
+  fail: { symbol: '✕', label: 'Not met', long: 'Failures found', tone: 'tone-urgent', dot: 'bg-dot-error' },
+  review: { symbol: '!', label: 'Needs a closer look', long: 'Flagged for review', tone: 'tone-violet', dot: 'bg-dot-warn' },
+  pass: { symbol: '✓', label: 'No problems found', long: 'Passed automated checks', tone: 'tone-success', dot: 'bg-dot-ok' },
+  manual: { symbol: '•', label: 'Check by hand', long: 'Needs a person', tone: 'tone-info', dot: 'bg-cat-blue' },
+  na: { symbol: '–', label: 'Does not apply', long: 'Not applicable', tone: 'tone-neutral', dot: 'bg-dot-off' },
 } as const;
 
 export const DEFAULT_SCAN_CONFIG = {

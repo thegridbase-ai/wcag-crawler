@@ -1,16 +1,18 @@
 import { useState, useMemo } from 'react';
-import { ChevronDown, ChevronRight, FileText, ExternalLink, Layers, ArrowUpRight } from 'lucide-react';
-import type { PageIssue, Issue } from '../../types';
+import { ChevronDown, ChevronRight, Layers } from 'lucide-react';
+import type { Issue } from '../../types';
+import { mergeByRule, type ProblemGroup } from '../../lib/problem-groups';
 import { IssueCard } from './IssueCard';
 
 interface PageIssuesProps {
-  pages: PageIssue[];
+  pages: ProblemGroup[];
 }
 
 interface GroupedPage {
   basePath: string;
   title: string;
-  pages: PageIssue[];
+  pages: ProblemGroup[];
+  isShared: boolean;
   issues: Issue[];
   uniqueIssueCount: number;
   sourceUrl?: string | null;
@@ -34,27 +36,8 @@ function isValidUrl(url: string): boolean {
   }
 }
 
-function deduplicateIssues(issues: Issue[]): Issue[] {
-  const seen = new Map<string, Issue & { allTargets: string[] }>();
-  for (const issue of issues) {
-    const key = issue.ruleId;
-    if (seen.has(key)) {
-      const existing = seen.get(key)!;
-      if (issue.target && !existing.allTargets.includes(issue.target)) {
-        existing.allTargets.push(issue.target);
-      }
-    } else {
-      seen.set(key, {
-        ...issue,
-        allTargets: issue.target ? [issue.target] : []
-      });
-    }
-  }
-  return Array.from(seen.values());
-}
-
 export function PageIssues({ pages }: PageIssuesProps) {
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(pages.slice(0, 1).map(page => getBasePath(page.url))));
   const [groupByPath, setGroupByPath] = useState(true);
 
   const groupedPages = useMemo(() => {
@@ -63,6 +46,7 @@ export function PageIssues({ pages }: PageIssuesProps) {
         basePath: page.url,
         title: page.title || page.url,
         pages: [page],
+        isShared: page.isShared,
         issues: page.issues,
         uniqueIssueCount: page.issues.length,
         sourceUrl: page.sourceUrl,
@@ -83,6 +67,7 @@ export function PageIssues({ pages }: PageIssuesProps) {
           basePath,
           title: page.title || basePath,
           pages: [page],
+          isShared: page.isShared,
           issues: [...page.issues],
           uniqueIssueCount: 0,
           sourceUrl: page.sourceUrl,
@@ -91,7 +76,7 @@ export function PageIssues({ pages }: PageIssuesProps) {
     }
 
     for (const group of groups.values()) {
-      group.issues = deduplicateIssues(group.issues);
+      group.issues = mergeByRule(group.issues);
       group.uniqueIssueCount = group.issues.length;
     }
 
@@ -111,9 +96,9 @@ export function PageIssues({ pages }: PageIssuesProps) {
   if (pages.length === 0) {
     return (
       <div className="tile">
-        <p className="text-foreground-muted">No issues found with current filters.</p>
+        <p className="text-foreground-muted">No problems to show.</p>
         <p className="text-sm text-foreground-muted mt-1">
-          Try expanding the severity filters to see more issues.
+          If you turned off a severity above, turn it on to see more.
         </p>
       </div>
     );
@@ -136,60 +121,41 @@ export function PageIssues({ pages }: PageIssuesProps) {
       <div className="space-y-3">
         {groupedPages.map((group) => (
           <div key={group.basePath} className="card">
-            <button
-              onClick={() => toggleExpand(group.basePath)}
-              className="w-full flex items-center justify-between"
-            >
-              <div className="flex items-center gap-3">
-                {expanded.has(group.basePath) ? (
-                  <ChevronDown className="w-5 h-5 text-foreground-muted" />
-                ) : (
-                  <ChevronRight className="w-5 h-5 text-foreground-muted" />
-                )}
-                <FileText className="w-5 h-5 text-foreground-muted" />
-                <div className="text-left min-w-0 flex-1">
-                  <div className="flex items-start gap-2 flex-wrap">
-                    <h3 className="font-medium text-foreground break-all">
-                      {group.title}
-                    </h3>
-                    {group.pages.length > 1 && (
-                      <span className="tag tone-violet whitespace-nowrap flex-shrink-0">
-                        {group.pages.length} pages
-                      </span>
-                    )}
-                  </div>
+            <div className="flex items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <h3>
+                  <button
+                    type="button"
+                    onClick={() => toggleExpand(group.basePath)}
+                    aria-expanded={expanded.has(group.basePath)}
+                    className="flex min-h-[32px] w-full items-center gap-2 text-left font-medium text-foreground"
+                  >
+                    {expanded.has(group.basePath)
+                      ? <ChevronDown className="h-5 w-5 flex-shrink-0 text-foreground-muted" aria-hidden="true" />
+                      : <ChevronRight className="h-5 w-5 flex-shrink-0 text-foreground-muted" aria-hidden="true" />}
+                    <span className="min-w-0 wrap-anywhere">{group.title}</span>
+                  </button>
+                </h3>
+                <div className="flex flex-col gap-0.5 pl-7 text-meta text-foreground-muted">
                   {isValidUrl(group.pages[0].url) && (
-                    <a
-                      href={group.pages[0].url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                      className="text-xs text-foreground-muted hover:text-link flex items-center gap-1 group break-all"
-                    >
-                      <span>{group.basePath}</span>
-                      <ExternalLink className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
+                    <a href={group.pages[0].url} target="_blank" rel="noopener noreferrer" className="wrap-anywhere hover:text-link">
+                      {group.basePath}<span className="sr-only"> (opens in a new tab)</span>
                     </a>
                   )}
-                  {group.sourceUrl && (
-                    <div className="flex items-center gap-1 mt-0.5">
-                      <ArrowUpRight className="w-3 h-3 text-foreground-muted flex-shrink-0" />
-                      <span className="text-[11px] text-foreground-muted break-all">
-                        Found on: {group.sourceUrl}
-                      </span>
-                    </div>
-                  )}
+                  {group.isShared && <span>Fix it once and every page that uses it is fixed.</span>}
+                  {group.sourceUrl && <span className="wrap-anywhere">Linked from {group.sourceUrl}</span>}
                 </div>
               </div>
-
-              <span className={`tag flex-shrink-0 ${group.uniqueIssueCount > 0 ? 'tone-urgent' : 'tone-neutral'}`}>
-                {group.uniqueIssueCount} {group.uniqueIssueCount === 1 ? 'issue' : 'issues'}
+              {group.pages.length > 1 && <span className="tag tone-violet mt-1 flex-shrink-0">{group.pages.length} pages</span>}
+              <span className="tag tone-urgent mt-1 flex-shrink-0">
+                {group.uniqueIssueCount} {groupByPath ? (group.uniqueIssueCount === 1 ? 'kind of problem' : 'kinds of problem') : (group.uniqueIssueCount === 1 ? 'problem' : 'problems')}
               </span>
-            </button>
+            </div>
 
             {expanded.has(group.basePath) && (
               <div className="mt-4 pt-4 border-t border-hairline space-y-3">
                 {group.issues.map((issue, index) => (
-                  <IssueCard key={`${issue.ruleId}-${issue.target}-${index}`} issue={issue} />
+                  <IssueCard key={`${issue.ruleId}-${issue.target}-${index}`} issue={issue} showAffectedPages={group.isShared} />
                 ))}
               </div>
             )}

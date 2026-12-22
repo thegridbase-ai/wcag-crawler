@@ -5,6 +5,9 @@ import { SeverityBadge } from '../common/SeverityBadge';
 import { getFixSuggestion } from '../../lib/fixSuggestions';
 import { CodeBlock } from './CodeBlock';
 
+/** Places listed before "Show all"; one problem can be in dozens. */
+const PLACES_SHOWN = 3;
+
 interface IssueCardProps {
   issue: Issue;
   showAffectedPages?: boolean;
@@ -90,6 +93,7 @@ export function IssueCard({ issue, showAffectedPages = false }: IssueCardProps) 
   const [expanded, setExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
   const [showPages, setShowPages] = useState(false);
+  const [allPlaces, setAllPlaces] = useState(false);
 
   const copySelector = async () => {
     if (issue.target) {
@@ -100,6 +104,7 @@ export function IssueCard({ issue, showAffectedPages = false }: IssueCardProps) 
   };
 
   const fixes = parseFixSuggestions(issue.failureSummary || '');
+  const guide = getFixSuggestion(issue.ruleId);
 
   return (
     <div
@@ -110,34 +115,16 @@ export function IssueCard({ issue, showAffectedPages = false }: IssueCardProps) 
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1">
             <div className="flex items-center gap-2 mb-2">
-              {issue.helpUrl ? (
-                <a
-                  href={issue.helpUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="row-title text-ink hover:text-link transition-colors underline decoration-control hover:decoration-ink"
-                >
-                  {issue.ruleId}
-                </a>
-              ) : (
-                <span className="row-title text-ink">
-                  {issue.ruleId}
-                </span>
-              )}
+              <h4 className="row-title text-ink">{guide?.problem ?? issue.description}</h4>
               <SeverityBadge severity={issue.impact} />
-              {showAffectedPages && issue.affectedPages && (
-                <span className="tag tone-violet">
-                  {issue.affectedPages} pages
-                </span>
-              )}
             </div>
 
-            <p className="text-sm text-foreground mb-3">{issue.description}</p>
+            {guide && <p className="text-sm text-foreground mb-3"><span className="font-semibold">How to fix it:</span> {guide.solution}</p>}
 
             <div className="flex flex-wrap items-center gap-3">
               {issue.wcagCriteria && issue.wcagCriteria.length > 0 && (
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs text-foreground-muted">WCAG:</span>
+                  <span className="text-xs text-foreground-muted">WCAG</span>
                   {issue.wcagCriteria.map((criterion) => (
                     <span
                       key={criterion}
@@ -150,15 +137,20 @@ export function IssueCard({ issue, showAffectedPages = false }: IssueCardProps) 
               )}
 
               {(issue.allTargets?.length || issue.target) && (
-                <div className="flex items-center gap-1.5 flex-wrap">
+                <div className="flex min-w-0 items-center gap-1.5 flex-wrap">
                   <Code2 className="w-3 h-3 text-foreground-muted" />
                   {(issue.allTargets && issue.allTargets.length > 1) ? (
                     <>
-                      {issue.allTargets.map((t, i) => (
+                      {issue.allTargets.slice(0, allPlaces ? undefined : PLACES_SHOWN).map((t, i) => (
                         <code key={i} className="font-code text-meta text-tone-violet-fg bg-tone-violet px-2 py-0.5 rounded-full wrap-anywhere">
                           {t}
                         </code>
                       ))}
+                      {issue.allTargets.length > PLACES_SHOWN && (
+                        <button type="button" onClick={() => setAllPlaces(!allPlaces)} aria-expanded={allPlaces} className="btn btn-line btn-sm">
+                          {allPlaces ? 'Show fewer' : `Show all ${issue.allTargets.length} places`}
+                        </button>
+                      )}
                     </>
                   ) : (
                     <div className="flex items-center gap-1.5 group">
@@ -167,7 +159,7 @@ export function IssueCard({ issue, showAffectedPages = false }: IssueCardProps) 
                       </code>
                       <button
                         onClick={copySelector}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-hover rounded-full"
+                        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity p-1 hover:bg-hover rounded-full"
                         title="Copy selector"
                       >
                         {copied ? (
@@ -186,12 +178,14 @@ export function IssueCard({ issue, showAffectedPages = false }: IssueCardProps) 
             {showAffectedPages && issue.affectedPageUrls && issue.affectedPageUrls.length > 0 && (
               <div className="mt-3 pt-3 border-t border-hairline">
                 <button
+                  type="button"
                   onClick={() => setShowPages(!showPages)}
+                  aria-expanded={showPages}
                   className="flex items-center gap-2 text-xs text-foreground-muted hover:text-foreground transition-colors"
                 >
                   <FileText className="w-3.5 h-3.5" />
                   <span className="font-medium">
-                    Affected Pages ({issue.affectedPageUrls.length})
+                    On {issue.affectedPageUrls.length} {issue.affectedPageUrls.length === 1 ? 'page' : 'pages'}
                   </span>
                   {showPages ? (
                     <ChevronDown className="w-3.5 h-3.5" />
@@ -255,34 +249,20 @@ export function IssueCard({ issue, showAffectedPages = false }: IssueCardProps) 
 
       {/* Expanded details */}
       {expanded && (() => {
-        const fixSuggestion = getFixSuggestion(issue.ruleId);
+        const fixSuggestion = guide;
         const diffLines = fixSuggestion
           ? findDiffLines(fixSuggestion.before, fixSuggestion.after)
           : { beforeDiff: [], afterDiff: [] };
 
         return (
           <div className="border-t border-hairline">
-            {/* Problem & Solution */}
-            {fixSuggestion && (
-              <div className="p-4 bg-tile">
-                <div className="mb-4">
-                  <span className="caps !text-ink">Problem</span>
-                  <p className="text-sm text-foreground mt-1">{fixSuggestion.problem}</p>
-                </div>
-                <div>
-                  <span className="caps !text-ink">Solution</span>
-                  <p className="text-sm text-foreground mt-1">{fixSuggestion.solution}</p>
-                </div>
-              </div>
-            )}
-
             {/* Your Code */}
             {issue.htmlSnippet && (
               <div className="p-4 border-t border-hairline">
                 <div className="flex items-center gap-2 mb-3">
                   <Code2 className="w-4 h-4 text-foreground-muted" />
                   <span className="caps !text-ink">
-                    Your Code
+                    Your code
                   </span>
                 </div>
                 <CodeBlock code={issue.htmlSnippet} variant="neutral" />
@@ -298,7 +278,7 @@ export function IssueCard({ issue, showAffectedPages = false }: IssueCardProps) 
                     <div className="flex items-center gap-2 mb-3">
                       <span className="w-2 h-2 rounded-full bg-critical"></span>
                       <span className="caps !text-ink">
-                        Before (Wrong)
+                        Example: before
                       </span>
                     </div>
                     <CodeBlock
@@ -313,7 +293,7 @@ export function IssueCard({ issue, showAffectedPages = false }: IssueCardProps) 
                     <div className="flex items-center gap-2 mb-3">
                       <span className="w-2 h-2 rounded-full bg-success"></span>
                       <span className="caps !text-ink">
-                        After (Correct)
+                        Example: after
                       </span>
                     </div>
                     <CodeBlock

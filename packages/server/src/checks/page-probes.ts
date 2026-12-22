@@ -5,8 +5,9 @@
  * it must be fully self-contained: no imports and no references to anything
  * outside its own body. It attaches `window.__apProbe`, which later
  * `page.evaluate` calls use. The probes only read the page, apart from a
- * `data-ap-k` attribute used to recognise elements across Tab presses and a
- * stylesheet that makes scrolling and transitions instant.
+ * `data-ap-k` attribute used to recognise elements across Tab presses, a
+ * stylesheet that makes scrolling and transitions instant, and `hidePopup`,
+ * which takes a popup that cannot be closed out of the way.
  */
 
 export interface ProbeTarget {
@@ -26,6 +27,12 @@ export interface FocusStop extends ProbeTarget {
   offscreen: boolean;
   obscured: 'none' | 'partial' | 'full';
   obscuredBy: string | null;
+}
+
+/** A dialog or fixed layer that is open over the page. */
+export interface OpenPopup extends ProbeTarget {
+  /** Visible controls inside the popup. */
+  controls: number;
 }
 
 export interface KeyboardPrep {
@@ -251,6 +258,9 @@ export function installProbes(): void {
   const baseline = new Map<string, string>();
 
   function prepareKeyboard() {
+    // Runs again after a popup is closed, when the elements and their styles may differ.
+    baseline.clear();
+    for (const el of Array.from(document.querySelectorAll('[data-ap-k]'))) el.removeAttribute('data-ap-k');
     const all = Array.from(document.querySelectorAll(FOCUSABLE));
     let index = 0;
     for (const el of all) {
@@ -332,12 +342,113 @@ export function installProbes(): void {
       key,
       tag: el.tagName.toLowerCase(),
       container: el.tagName === 'IFRAME' || !!(el as HTMLElement).shadowRoot,
-      inDialog: !!el.closest('[role="dialog"], [role="alertdialog"], dialog, [aria-modal="true"]'),
+      inDialog: !!el.closest(DIALOG),
       indicator,
       offscreen,
       obscured: covered === 0 ? 'none' : covered >= 5 ? 'full' : 'partial',
       obscuredBy: coveredBy ? selectorFor(coveredBy) : null,
     };
+  }
+
+  // ---- popups ----
+  const DIALOG = '[role="dialog"], [role="alertdialog"], dialog, [aria-modal="true"]';
+  let popupRoots: Element[] = [];
+
+  function isTabbable(el: Element): boolean {
+    return isVisible(el) && (el as HTMLElement).tabIndex >= 0 && !(el as HTMLButtonElement).disabled && !el.closest('[inert]');
+  }
+
+  function outermostFixed(el: Element): Element | null {
+    let found: Element | null = null;
+    for (let node: Element | null = el; node && node !== document.body && node !== document.documentElement; node = node.parentElement) {
+      if (getComputedStyle(node).position === 'fixed') found = node;
+    }
+    return found;
+  }
+
+  /** Remember `roots` as the open popup, unless they hold the page itself (an app shell can be one fixed layer). */
+  function asPopup(roots: Element[]) {
+    const within = (el: Element) => roots.some(root => root.contains(el));
+    const tabbable = Array.from(document.querySelectorAll(FOCUSABLE)).filter(isTabbable);
+    const inside = tabbable.filter(within);
+    const outside = tabbable.length - inside.length;
+    const holdsPage = roots.some(root => root.querySelector('main, [role="main"]'));
+    if (outside === 0 || (holdsPage && inside.length >= outside)) return null;
+    popupRoots = roots;
+    // Describe the part people see, not the backdrop.
+    const main = roots.flatMap(root => (root.matches(DIALOG) ? [root] : Array.from(root.querySelectorAll(DIALOG)).filter(isVisible)))[0]
+      ?? roots.find(root => root.querySelector(FOCUSABLE)) ?? roots[0];
+    const heading = main.querySelector('h1, h2, h3, h4, [role="heading"]');
+    const label = main.getAttribute('aria-label') || textOf(heading) || accessibleLabel(main);
+    return { ...target(main), label: label.slice(0, 80), controls: inside.length };
+  }
+
+  /** The popup whose fixed layer covers the whole window, or null. */
+  function coveringPopup() {
+    const roots = new Set<Element>();
+    for (const x of [0.05, 0.5, 0.95]) {
+      for (const y of [0.05, 0.5, 0.95]) {
+        const hit = document.elementFromPoint(window.innerWidth * x, window.innerHeight * y);
+        const layer = hit && outermostFixed(hit);
+        if (!layer) return null;
+        roots.add(layer);
+      }
+    }
+    // A fixed header plus a fixed footer can also meet every point; one layer has to fill the window.
+    const fills = Array.from(roots).some(root => {
+      if (root.matches('dialog:modal')) return true; // its backdrop is not part of its box
+      const rect = root.getBoundingClientRect();
+      return rect.width >= window.innerWidth * 0.95 && rect.height >= window.innerHeight * 0.95;
+    });
+    return fills ? asPopup(Array.from(roots)) : null;
+  }
+
+  /** The popup that keeps Tab inside it: every visited element is in one layer and the page behind was never reached. */
+  function trappingPopup(visited: string[]) {
+    const active = document.activeElement;
+    const layer = active && (active.closest(DIALOG) ?? outermostFixed(active));
+    if (!layer) return null;
+    const recent = visited.slice(-3).map(key => document.querySelector(`[data-ap-k="${key}"]`));
+    if (!recent.every(el => el && layer.contains(el))) return null;
+    const seen = new Set(visited);
+    const missed = Array.from(document.querySelectorAll('[data-ap-k]'))
+      .filter(el => !layer.contains(el) && isTabbable(el) && !seen.has(el.getAttribute('data-ap-k')!));
+    return missed.length > 0 ? asPopup([layer]) : null;
+  }
+
+  function focusInPopup(): boolean {
+    return popupRoots.some(root => root.contains(document.activeElement));
+  }
+
+  function popupIsOpen(): boolean {
+    return popupRoots.some(root => root.isConnected && isVisible(root) && getComputedStyle(root).opacity !== '0');
+  }
+
+  /** Put focus on the popup's close button. Never picks a link, a submit button or a choice such as "Accept". */
+  function focusCloseButton(): boolean {
+    const closes = /^(close|dismiss)( (this|the|dialog|modal|pop-?up|window|banner|overlay|message|notification|alert|form|panel|button))*$|^(no,? thanks|not now|maybe later)\W*$|^[×✕✖x]$/i;
+    for (const root of popupRoots) {
+      for (const el of Array.from(root.querySelectorAll('button, [role="button"], input[type="button"]'))) {
+        if (!isTabbable(el)) continue;
+        const button = el as HTMLButtonElement;
+        if (button.form && button.type === 'submit') continue;
+        const icon = el.querySelector('[aria-label], title, img[alt]');
+        const name = accessibleLabel(el) || (el as HTMLInputElement).value || icon?.getAttribute('aria-label') || icon?.getAttribute('alt') || textOf(icon);
+        if (!closes.test(name.trim())) continue;
+        button.focus();
+        return document.activeElement === el;
+      }
+    }
+    return false;
+  }
+
+  /** Last resort, so that the page behind can still be tested. */
+  function hidePopup() {
+    for (const root of popupRoots) (root as HTMLElement).style.setProperty('display', 'none', 'important');
+    const main = document.querySelector('main, [role="main"]');
+    for (const el of Array.from(document.querySelectorAll('[inert]'))) {
+      if (el.parentElement === document.body || (main && el.contains(main))) el.removeAttribute('inert');
+    }
   }
 
   function unreached(visited: string[]) {
@@ -576,6 +687,12 @@ export function installProbes(): void {
     settleMotion,
     prepareKeyboard,
     readFocus,
+    coveringPopup,
+    trappingPopup,
+    focusInPopup,
+    popupIsOpen,
+    focusCloseButton,
+    hidePopup,
     unreached,
     reflow,
     textSpacingBefore,

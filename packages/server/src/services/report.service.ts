@@ -58,6 +58,7 @@ export interface SharedComponentReport {
     wcagCriteria: string[];
     affectedPages: number;
     affectedPageUrls: string[];
+    failureSummary: string | null;
   }>;
 }
 
@@ -275,6 +276,7 @@ export class ReportService {
           wcagCriteria: this.extractWcagCriteria(issue.wcag_tags),
           affectedPages: issue.affectedPages,
           affectedPageUrls: Array.from(issue.pageUrls),
+          failureSummary: issue.failure_summary,
         })),
       });
     }

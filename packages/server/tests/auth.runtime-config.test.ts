@@ -13,8 +13,8 @@ describe('resolveAuthRuntimeConfig', () => {
     expect(resolveAuthRuntimeConfig({
       NODE_ENV: 'production',
       GOOGLE_CLIENT_ID: ' client-id ',
-      ADMIN_EMAILS: ' CANKILIC.MAIL@GMAIL.COM ',
-    })).toEqual({ googleClientId: 'client-id', adminEmails: ['cankilic.mail@gmail.com'] });
+      ADMIN_EMAILS: ' ADMIN@EXAMPLE.COM ',
+    })).toEqual({ googleClientId: 'client-id', adminEmails: ['admin@example.com'] });
     expect(resolveAuthRuntimeConfig({ NODE_ENV: 'test' })).toEqual({
       googleClientId: '', adminEmails: [],
     });

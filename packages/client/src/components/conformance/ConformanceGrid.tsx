@@ -21,7 +21,7 @@ export function ConformanceGrid({ criteria, selectedId, onSelect }: Props) {
           <section key={principle} aria-labelledby={`grid-${principle}`} className="inset flex-[1_1_260px]">
             <div className="mb-3 flex items-baseline justify-between gap-2">
               <h3 id={`grid-${principle}`} className="text-display-label">{principle}</h3>
-              <span className="text-meta text-foreground-muted">{items.length} criteria{fails ? ` · ${fails} failing` : ''}</span>
+              <span className="text-meta text-foreground-muted">{items.length} rules{fails ? `, ${fails} not met` : ''}</span>
             </div>
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(52px,1fr))] gap-1.5">
               {items.map(c => (

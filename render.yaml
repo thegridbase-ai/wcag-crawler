@@ -28,5 +28,6 @@ services:
         value: 512
       - key: GOOGLE_CLIENT_ID
         sync: false
+      # Set in the Render dashboard: comma-separated Google emails with admin access.
       - key: ADMIN_EMAILS
-        value: cankilic.mail@gmail.com
+        sync: false

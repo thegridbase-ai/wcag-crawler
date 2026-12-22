@@ -11,13 +11,20 @@ function pathOf(url: string): string {
   }
 }
 
+const POPUP_RESULT = {
+  escape: 'closes with Escape',
+  button: 'closes with its close button',
+  forced: 'could not be closed with the keyboard, so the scan hid it',
+  open: 'stayed open, so the page behind it was not tested',
+};
+
 export function PageInsights({ insights }: { insights: PageInsight[] }) {
   const [selected, setSelected] = useState(0);
   if (insights.length === 0) {
     return (
       <div className="tile">
         <p className="p-5 text-foreground-muted">
-          This scan ran without keyboard and reading-order checks. Turn on “Keyboard, reflow &amp; focus tests” and rescan.
+          This scan ran without the keyboard and zoom tests. Turn them on under Options and scan again.
         </p>
       </div>
     );
@@ -54,8 +61,8 @@ export function PageInsights({ insights }: { insights: PageInsight[] }) {
           <div className="flex flex-wrap gap-x-10 gap-y-4">
             <div className="min-w-[140px] border-t border-hairline pt-3">
               <p className="stat-num">{kb ? kb.stops : '—'}</p>
-              <p className="flex items-center gap-1.5 text-meta font-semibold"><Keyboard className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />Tab stops</p>
-              <p className="text-meta text-foreground-muted">{kb ? (kb.trap ? 'Keyboard trap found' : kb.completed ? 'Full cycle completed' : 'Walk stopped early') : 'Not run'}</p>
+              <p className="flex items-center gap-1.5 text-meta font-semibold"><Keyboard className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />Stops with the Tab key</p>
+              <p className="text-meta text-foreground-muted">{kb ? (kb.trap ? 'Keyboard trap found' : kb.completed ? 'Whole page walked' : 'Stopped early') : 'Not run'}</p>
             </div>
             <div className="min-w-[140px] border-t border-hairline pt-3">
               <p className="font-heading text-display-label">{skip ? skip[0] : '—'}</p>
@@ -64,18 +71,28 @@ export function PageInsights({ insights }: { insights: PageInsight[] }) {
             </div>
             <div className="min-w-[140px] border-t border-hairline pt-3">
               <p className="stat-num">{page.reflow ? `${page.reflow.scrollWidth}px` : '—'}</p>
-              <p className="flex items-center gap-1.5 text-meta font-semibold"><MoveHorizontal className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />Width at 320 px</p>
+              <p className="flex items-center gap-1.5 text-meta font-semibold"><MoveHorizontal className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />Width on a 320 px screen</p>
               {page.reflow && (
-                <p className="status"><span className={`dot ${page.reflow.overflow ? 'bg-dot-error' : 'bg-dot-ok'}`} aria-hidden="true" />{page.reflow.overflow ? 'Scrolls sideways' : 'Reflows cleanly'}</p>
+                <p className="status"><span className={`dot ${page.reflow.overflow ? 'bg-dot-error' : 'bg-dot-ok'}`} aria-hidden="true" />{page.reflow.overflow ? 'Scrolls sideways' : 'Fits the screen'}</p>
               )}
             </div>
           </div>
+          {kb?.popups && kb.popups.length > 0 && (
+            <ul className="mt-5 flex flex-col gap-1.5">
+              {kb.popups.map((popup, i) => (
+                <li key={`${popup.label}-${i}`} className="row-compact">
+                  <span className={`dot ${popup.closedWith === 'escape' || popup.closedWith === 'button' ? 'bg-dot-ok' : 'bg-dot-error'}`} aria-hidden="true" />
+                  <span className="min-w-0 wrap-anywhere">Popup “{popup.label}”: {POPUP_RESULT[popup.closedWith ?? 'open']}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         {kb && kb.order.length > 0 && (
           <section aria-labelledby="tab-order-heading" className="tile">
-            <h3 id="tab-order-heading" className="text-section-heading">Tab order</h3>
-            <p className="mb-4 text-secondary text-foreground-muted">Recorded with real Tab presses. Orange stops showed no visible focus indicator.</p>
+            <h3 id="tab-order-heading" className="text-section-heading">Order of the Tab key</h3>
+            <p className="mb-4 text-secondary text-foreground-muted">The order in which people reach each element. Nothing on screen showed the focus at the orange ones.</p>
             <ol className="flex flex-wrap gap-1.5">
               {kb.order.map((stop, i) => (
                 <li
@@ -83,7 +100,7 @@ export function PageInsights({ insights }: { insights: PageInsight[] }) {
                   className={`tag max-w-[16rem] overflow-hidden ${stop.indicator ? 'tone-neutral' : 'tone-urgent'}`}
                   title={stop.selector}
                 >
-                  <span className="opacity-70">{i + 1}</span>
+                  <span className="font-normal">{i + 1}</span>
                   <span className="truncate">{stop.label || stop.selector}</span>
                   {!stop.indicator && <span className="sr-only"> (no visible focus)</span>}
                 </li>
@@ -93,13 +110,13 @@ export function PageInsights({ insights }: { insights: PageInsight[] }) {
         )}
 
         <section aria-labelledby="reading-heading" className="tile">
-          <h3 id="reading-heading" className="flex items-center gap-2 text-section-heading"><Ear className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />Reading order preview</h3>
+          <h3 id="reading-heading" className="flex items-center gap-2 text-section-heading"><Ear className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />What a screen reader would read</h3>
           <p className="mb-4 mt-1 flex items-start gap-2 text-secondary font-semibold text-urgent">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" strokeWidth={1.8} aria-hidden="true" />
-            Simulated with Guidepup Virtual Screen Reader. Use it to plan a manual test; it is not evidence that VoiceOver, NVDA or JAWS work.
+            This is a simulation. Test with a real screen reader, such as VoiceOver or NVDA, before you rely on it.
           </p>
           {page.readingOrder && page.readingOrder.length > 0 ? (
-            <ol className="inset divided flex max-h-80 flex-col overflow-auto">
+            <ol className="inset divided flex max-h-80 flex-col overflow-auto" tabIndex={0} aria-labelledby="reading-heading">
               {page.readingOrder.map((phrase, i) => (
                 <li key={i} className="flex gap-3 py-1.5 text-[13px]">
                   <span className="w-6 flex-shrink-0 text-right text-meta text-foreground-muted">{i + 1}</span>

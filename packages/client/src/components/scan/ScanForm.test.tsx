@@ -38,12 +38,11 @@ function renderAs(role: EntitlementTier, props: { defaultShowAdvanced?: boolean 
 }
 
 describe('ScanForm quick-scan limits', () => {
-  it('discloses the quick-scan page/depth limits up front (no hidden clamp)', () => {
+  it('discloses the page limit and the standard up front (no hidden clamp)', () => {
     const markup = render();
 
-    // The anonymous 10-page / depth-2 limit must be visible before any scan runs.
-    expect(markup).toMatch(/up to 10 pages/i);
-    expect(markup).toMatch(/2 levels deep/i);
+    // The anonymous limit and the standard must be visible before any scan runs.
+    expect(markup).toContain('Checks up to 10 pages against WCAG 2.1 AA, the usual accessibility standard.');
 
     // Must not advertise a 100-page reach the server will silently clamp.
     expect(markup).not.toMatch(/up to 100 pages/i);
@@ -68,12 +67,20 @@ describe('ScanForm quick-scan limits', () => {
   });
 });
 
+describe('ScanForm first view', () => {
+  it('asks for the address only and keeps the settings under Options', () => {
+    const markup = render();
+    expect(markup).toContain('Website address');
+    expect(markup).not.toContain('WCAG version');
+    expect(render({ defaultShowAdvanced: true })).toContain('WCAG version');
+  });
+});
+
 describe('ScanForm signed-in (user) limits', () => {
-  it('discloses the 50-page / depth-3 user reach', () => {
+  it('discloses the 50-page user reach', () => {
     const markup = renderAs('user');
 
     expect(markup).toMatch(/up to 50 pages/i);
-    expect(markup).toMatch(/3 levels deep/i);
     expect(markup).not.toMatch(/unlimited/i);
   });
 
@@ -90,7 +97,7 @@ describe('ScanForm admin page limit', () => {
   it('starts an admin at 10 pages instead of the whole site', () => {
     const markup = renderAs('admin');
 
-    expect(markup).toMatch(/up to 10 pages and 5 levels deep/i);
+    expect(markup).toMatch(/up to 10 pages/i);
     expect(markup).not.toMatch(/no page limit|unlimited/i);
   });
 

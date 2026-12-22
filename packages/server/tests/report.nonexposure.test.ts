@@ -25,7 +25,7 @@ const noopRunner = async () => {};
 
 const LEGACY_USER = 'legacy-user-fixture';
 const LEGACY_PASS = 'legacy-pass-PLAINTEXT-FIXTURE';
-const ADMIN_EMAIL = 'cankilic.mail@gmail.com';
+const ADMIN_EMAIL = 'admin@example.com';
 const ADMIN_TOKEN = 'verified-admin-fixture';
 
 function legacyConfigJson(): string {

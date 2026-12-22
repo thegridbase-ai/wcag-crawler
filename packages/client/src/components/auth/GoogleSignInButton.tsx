@@ -12,5 +12,6 @@ export function GoogleSignInButton() {
   }, [googleReady, renderGoogleButton]);
 
   if (!configured) return null;
-  return <div ref={containerRef} aria-label="Sign in with Google" />;
+  // Google shows its own placeholder above the real button for a moment while it loads.
+  return <div ref={containerRef} className="h-10 overflow-hidden" />;
 }

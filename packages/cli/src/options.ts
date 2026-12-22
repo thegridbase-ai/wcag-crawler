@@ -33,9 +33,8 @@ export class CliUsageError extends Error {}
 
 export const USAGE = `Usage: accesspulse <url> [options]
 
-Crawl a site and test every page against WCAG with axe-core plus keyboard,
-focus, reflow and text-spacing checks. Runs on this machine, so localhost
-and staging URLs work.
+Finds accessibility problems on a website and shows how to fix them. It runs on
+this machine, so localhost and staging addresses work too.
 
 Standard
   --wcag <version>        2.0, 2.1 or 2.2 (default 2.1)
@@ -43,11 +42,11 @@ Standard
 
 Crawl
   --max-pages <n>         Pages to test, 1-500 (default 50)
-  --max-depth <n>         Link depth from the start URL, 1-10 (default 3)
+  --max-depth <n>         How many links away from the first page, 1-10 (default 3)
   --concurrency <n>       Pages tested in parallel, 1-5 (default 3)
   --exclude <pattern>     Skip URLs matching the pattern (* is a wildcard); repeatable
   --ignore-robots         Crawl paths that robots.txt disallows
-  --no-deep-checks        Run axe-core only, without keyboard, focus and reflow tests
+  --no-deep-checks        Skip the keyboard and zoom tests (faster, finds less)
 
 Reports
   --out <dir>             Output directory (default ./accesspulse-report)
@@ -56,7 +55,7 @@ Reports
 Exit code
   --threshold <score>     Exit 1 if the score is below this, 0-100 (default 0)
   --fail-on-critical      Exit 1 if any critical issue is found
-  --fail-on-criteria      Exit 1 if any success criterion fails automated checks
+  --fail-on-criteria      Exit 1 if any WCAG rule is not met
 
 Other
   --quiet                 Print only the final summary
@@ -67,8 +66,8 @@ Other
 Exit codes: 0 passed, 1 a failure condition above was met, 2 the scan could not
 run, 130 cancelled.
 
-Automated checks can show that something fails; they cannot prove that a site
-conforms. Criteria marked manual or needs review must be tested by a person.`;
+A scan finds problems; it cannot prove that a site is accessible. The report
+lists the rules that a person still has to check.`;
 
 const WCAG_VERSIONS: readonly WcagVersion[] = ['2.0', '2.1', '2.2'];
 const WCAG_LEVELS: readonly WcagLevel[] = ['A', 'AA', 'AAA'];

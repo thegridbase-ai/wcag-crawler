@@ -5,14 +5,15 @@ import { initializeDatabase } from '../../server/src/db/database.js';
 import { ScanModel, type ScanConfig } from '../../server/src/models/scan.model.js';
 import { cancelActiveScan, executeScan } from '../../server/src/services/scan-pipeline.js';
 import { reportService, type FullReport } from '../../server/src/services/report.service.js';
+import { generateExportHtml } from '../../server/src/services/html-report.js';
 import {
-  generateExportHtml,
   generateFixReportMarkdown,
   renderPdf,
 } from '../../server/src/services/report-export.js';
 import { generateVpatHtml } from '../../server/src/services/vpat-export.js';
 import { setLogWriter } from '../../server/src/utils/logger.js';
 import { CliUsageError, USAGE, parseCliArgs, type CliOptions, type ReportFormat } from './options.js';
+import { ensureChromium } from './chromium.js';
 import { publishToGitHub, type GitHubEnv } from './github.js';
 import { evaluateOutcome } from './outcome.js';
 import { createProgressSink } from './progress.js';
@@ -58,6 +59,13 @@ export async function runCli(argv: string[], io: CliIo = processIo, env: GitHubE
 }
 
 async function scanAndReport(options: CliOptions, io: CliIo, env: GitHubEnv): Promise<number> {
+  try {
+    await ensureChromium(io.stderr);
+  } catch (error) {
+    io.stderr(`accesspulse: ${(error as Error).message}`);
+    return EXIT.error;
+  }
+
   // Each run keeps its scan data in memory; nothing is written outside --out.
   process.env.DATABASE_PATH = ':memory:';
   initializeDatabase();
@@ -81,7 +89,7 @@ async function scanAndReport(options: CliOptions, io: CliIo, env: GitHubEnv): Pr
   try {
     await executeScan(scan.id, options.url, config, createProgressSink(options.url, progress));
   } catch (error) {
-    io.stderr(`accesspulse: scan failed: ${describeScanError(error as Error)}`);
+    io.stderr(`accesspulse: scan failed: ${(error as Error).message}`);
     return EXIT.error;
   } finally {
     process.off('SIGINT', onInterrupt);
@@ -148,7 +156,9 @@ async function writeReports(report: FullReport, options: CliOptions): Promise<st
   for (const format of options.formats) {
     const path = join(options.outDir, FILE_NAMES[format]);
     await writeFile(path, await renderFormat(report, format));
-    written.push(relative(process.cwd(), path) || path);
+    const shown = relative(process.cwd(), path);
+    // A path that climbs out of the current folder is easier to use in full.
+    written.push(shown.startsWith('..') ? path : shown);
   }
   return written;
 }
@@ -166,13 +176,6 @@ async function renderFormat(report: FullReport, format: ReportFormat): Promise<s
     case 'pdf':
       return renderPdf(generateExportHtml(report));
   }
-}
-
-function describeScanError(error: Error): string {
-  if (/Executable doesn't exist|playwright install/i.test(error.message)) {
-    return 'Chromium for Playwright is not installed. Run: npx playwright install chromium';
-  }
-  return error.message;
 }
 
 function readVersion(): string {

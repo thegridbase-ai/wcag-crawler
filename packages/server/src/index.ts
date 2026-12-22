@@ -13,6 +13,8 @@ import { GoogleIdentityVerifier } from './auth/google-identity-verifier.js';
 import { resolveAuthRuntimeConfig } from './auth/runtime-config.js';
 import { createSocketAccessAuthorizer } from './auth/socket-access.js';
 import { publicNetworkProxy } from './auth/public-network-proxy.js';
+import { createCorsOptions } from './utils/cors.js';
+import { createWebAppRoutes, findWebApp } from './routes/web-app.routes.js';
 
 const PORT = process.env.PORT || 3001;
 const { googleClientId, adminEmails } = resolveAuthRuntimeConfig(process.env);
@@ -33,22 +35,7 @@ const allowedOrigins = process.env.CLIENT_URL
   ? process.env.CLIENT_URL.split(',').map(url => url.trim())
   : ['http://localhost:5173'];
 
-const corsOptions = {
-  origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
-    // Allow requests with no origin (mobile apps, curl, etc.)
-    if (!origin) {
-      callback(null, true);
-      return;
-    }
-    if (allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
-      callback(null, true);
-    } else {
-      callback(new Error('Not allowed by CORS'));
-    }
-  },
-  methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
-  credentials: true,
-};
+const corsOptions = createCorsOptions(allowedOrigins);
 
 // Initialize Socket.IO with extended timeouts for heavy scan operations
 // better-sqlite3 runs synchronous queries that block the event loop,
@@ -74,6 +61,11 @@ app.use('/api/auth', createAuthRoutes({ googleClientId }));
 app.use('/api/scans', createScanRoutes(io));
 app.use('/api/reports', createReportRoutes());
 app.use('/api/system', createSystemRoutes());
+
+// A self-hosted copy serves the web app from the same address. The hosted
+// server is built without it, because its web app lives on Vercel.
+const webApp = findWebApp();
+if (webApp) app.use(createWebAppRoutes(webApp));
 
 // Socket.IO connection handling
 io.on('connection', (socket) => {
