@@ -15,7 +15,7 @@ import {
   policyForPrincipal,
 } from '../src/entitlements/policy.js';
 
-const ADMIN_EMAIL = 'cankilic.mail@gmail.com';
+const ADMIN_EMAIL = 'admin@example.com';
 
 function identity(overrides: Partial<VerifiedGoogleIdentity> = {}): VerifiedGoogleIdentity {
   return {
@@ -31,7 +31,7 @@ function identity(overrides: Partial<VerifiedGoogleIdentity> = {}): VerifiedGoog
 describe('principalFromIdentity', () => {
   it('assigns admin only from a verified, case-normalized allowlisted Google identity', () => {
     const principal = principalFromIdentity(
-      identity({ email: '  CANKILIC.MAIL@GMAIL.COM  ' }),
+      identity({ email: '  ADMIN@EXAMPLE.COM  ' }),
       [ADMIN_EMAIL],
     );
 

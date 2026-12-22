@@ -581,7 +581,7 @@ Exit Codes:
   0  Scan passed all checks
   1  Scan failed (threshold not met, critical issues found, or error)
 
-Learn more: https://github.com/cankilic-gh/wcag-crawler
+Learn more: https://github.com/thegridbase-ai/wcag-crawler
 `);
   process.exit(0);
 }

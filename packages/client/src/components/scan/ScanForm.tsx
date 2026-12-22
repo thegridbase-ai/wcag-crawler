@@ -55,7 +55,7 @@ function Segmented<T extends string>({
 
 export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
   const navigate = useNavigate();
-  const { role: accountRole, viewAs } = useAuth();
+  const { role: accountRole, viewAs, configured } = useAuth();
   const role = roleForView(accountRole, viewAs);
   const policy = policyForView(accountRole, viewAs);
   const ids = useId();
@@ -67,9 +67,9 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
   const warmup = useServerWarmup();
 
   const [config, setConfig] = useState<Partial<ScanConfig>>({
-    maxPages: DEFAULT_SCAN_CONFIG.maxPages,
-    maxDepth: DEFAULT_SCAN_CONFIG.maxDepth,
-    concurrency: DEFAULT_SCAN_CONFIG.concurrency,
+    maxPages: policy.defaultPages,
+    maxDepth: policy.maxDepth,
+    concurrency: policy.concurrency,
     delay: DEFAULT_SCAN_CONFIG.delay,
     viewport: DEFAULT_SCAN_CONFIG.viewport,
     excludePatterns: [],
@@ -142,18 +142,19 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
 
   const errorId = `${ids}-error`;
   const pageLimit = pageLimitFor(policy, config.maxPages);
+  const isUsualStandard = config.wcagVersion === '2.1' && config.wcagLevel === 'AA';
+  const standard = `WCAG ${config.wcagVersion} ${config.wcagLevel}${isUsualStandard ? ', the usual accessibility standard' : ''}`;
   const limitText = pageLimit === null
     ? 'No page limit. A large site can take hours, and every other scan waits until it ends.'
-    : policy.maxPages === null
-    ? `Admin scan covers up to ${pageLimit} ${pageLimit === 1 ? 'page' : 'pages'} and ${policy.maxDepth} levels deep. Change it in Advanced options.`
-    : `${buyerPack(viewAs) ? 'Your full report' : role === 'anonymous' ? 'Anonymous scan' : 'Signed-in scan'} covers up to ${policy.maxPages} pages and ${policy.maxDepth} levels deep.`;
+    : `${buyerPack(viewAs) ? 'Your full report covers' : 'Checks'} up to ${pageLimit} ${pageLimit === 1 ? 'page' : 'pages'} against ${standard}.${
+        role === 'anonymous' && configured ? ' Sign in to check up to 50.' : ''}`;
 
   return (
     <form onSubmit={handleSubmit} noValidate className="text-left">
       <div className="flex flex-col gap-4">
+        <label htmlFor={`${ids}-url`} className="-mb-2 text-[15px] font-bold">Website address</label>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <label htmlFor={`${ids}-url`} className="sr-only">Website address to scan</label>
-          <div className="flex h-[46px] min-w-0 items-center rounded-full sm:flex-1 border border-control bg-field px-4 transition-colors hover:border-ink focus-within:border-ink focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink">
+          <div className="flex h-[52px] min-w-0 items-center rounded-full sm:flex-1 border border-control bg-field px-4 transition-colors hover:border-ink focus-within:border-ink focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink">
             <Globe className="h-5 w-5 flex-shrink-0 text-foreground-muted" strokeWidth={1.8} aria-hidden="true" />
             <input
               id={`${ids}-url`}
@@ -165,13 +166,13 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
               placeholder="https://your-site.com"
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? errorId : `${ids}-limits`}
-              className="h-full min-w-0 flex-1 border-none bg-transparent px-3 text-[14px] text-ink placeholder:text-foreground-muted outline-none focus-visible:outline-none"
+              className="h-full min-w-0 flex-1 border-none bg-transparent px-3 text-[16px] text-ink placeholder:text-foreground-muted outline-none focus-visible:outline-none"
             />
           </div>
           <button
             type="submit"
             disabled={isLoading}
-            className="btn btn-accent"
+            className="btn btn-accent !h-[52px] !px-6 !text-[16px]"
           >
             {isLoading ? (
               <>
@@ -180,50 +181,15 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
               </>
             ) : (
               <>
-                Run audit
+                Check my site
                 <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               </>
             )}
           </button>
         </div>
-
-        <div className="flex flex-wrap gap-x-8 gap-y-4">
-          <Segmented<WcagVersion>
-            legend="WCAG version"
-            name={`${ids}-version`}
-            options={WCAG_VERSIONS}
-            value={(config.wcagVersion ?? '2.1') as WcagVersion}
-            onChange={(wcagVersion) => setConfig({ ...config, wcagVersion })}
-          />
-          <Segmented<WcagLevel>
-            legend="Level"
-            name={`${ids}-level`}
-            options={WCAG_LEVELS}
-            value={(config.wcagLevel ?? 'AA') as WcagLevel}
-            onChange={(wcagLevel) => setConfig({ ...config, wcagLevel })}
-          />
-          <div className="row w-full items-center">
-            <span className="icon-disc"><Keyboard className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" /></span>
-            <span className="min-w-0 flex-1">
-              <span id={`${ids}-deep-label`} className="row-title block">Keyboard, reflow &amp; focus tests</span>
-              <span id={`${ids}-deep-hint`} className="block text-secondary text-foreground-muted">Real Tab presses, 320 px reflow, text spacing and field contrast on every page.</span>
-            </span>
-            <span className="hit-32 self-center">
-              <button
-                type="button"
-                role="switch"
-                aria-checked={config.deepChecks !== false}
-                aria-labelledby={`${ids}-deep-label`}
-                aria-describedby={`${ids}-deep-hint`}
-                onClick={() => setConfig({ ...config, deepChecks: config.deepChecks === false })}
-                className="switch"
-              />
-            </span>
-          </div>
-        </div>
       </div>
 
-      <div className="mt-3 min-h-[1.5rem] text-meta">
+      <div className="mt-3 min-h-[1.5rem] text-secondary">
         {error ? (
           <p id={errorId} role="alert" className="font-semibold text-urgent">{error}</p>
         ) : warmup.status === 'waking' ? (
@@ -247,16 +213,51 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
           className="btn btn-line btn-sm"
         >
           <ChevronDown className={`h-4 w-4 ${showAdvanced ? 'rotate-180' : ''}`} strokeWidth={1.8} aria-hidden="true" />
-          Advanced options
+          Options
         </button>
       </div>
 
       {showAdvanced && (
         <div id={`${ids}-advanced`} className="inset mt-4 space-y-6">
+          <div className="flex flex-wrap gap-x-8 gap-y-4">
+            <Segmented<WcagVersion>
+              legend="WCAG version"
+              name={`${ids}-version`}
+              options={WCAG_VERSIONS}
+              value={(config.wcagVersion ?? '2.1') as WcagVersion}
+              onChange={(wcagVersion) => setConfig({ ...config, wcagVersion })}
+            />
+            <Segmented<WcagLevel>
+              legend="Level"
+              name={`${ids}-level`}
+              options={WCAG_LEVELS}
+              value={(config.wcagLevel ?? 'AA') as WcagLevel}
+              onChange={(wcagLevel) => setConfig({ ...config, wcagLevel })}
+            />
+            <div className="row w-full items-center">
+              <span className="icon-disc"><Keyboard className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" /></span>
+              <span className="min-w-0 flex-1">
+                <span id={`${ids}-deep-label`} className="row-title block">Keyboard and zoom tests</span>
+                <span id={`${ids}-deep-hint`} className="block text-secondary text-foreground-muted">Presses Tab through each page and checks it enlarged. Slower, but finds much more.</span>
+              </span>
+              <span className="hit-32 self-center">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={config.deepChecks !== false}
+                  aria-labelledby={`${ids}-deep-label`}
+                  aria-describedby={`${ids}-deep-hint`}
+                  onClick={() => setConfig({ ...config, deepChecks: config.deepChecks === false })}
+                  className="switch"
+                />
+              </span>
+            </div>
+          </div>
+
           <div className="grid gap-6 sm:grid-cols-2">
             <div>
               <div className="flex items-baseline justify-between gap-3">
-                <label htmlFor={`${ids}-pages`} className="label">Max pages</label>
+                <label htmlFor={`${ids}-pages`} className="label">Pages</label>
                 {policy.maxPages !== null && (
                   <output htmlFor={`${ids}-pages`} className="text-meta font-semibold text-ink tabular-nums">
                     {config.maxPages} {config.maxPages === 1 ? 'page' : 'pages'}
@@ -266,7 +267,7 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
               <p id={`${ids}-pages-hint`} className="hint mb-2">
                 {policy.maxPages === null
                   ? `How many pages to test, from 1 to ${LARGEST_PAGE_LIMIT}`
-                  : `How many pages to test, up to ${policy.maxPages}${role === 'anonymous' && !viewAs ? ' (50 when signed in)' : ''}`}
+                  : `How many pages to test, up to ${policy.maxPages}`}
               </p>
               {policy.maxPages === null ? (
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -313,13 +314,13 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
 
             <div>
               <div className="flex items-baseline justify-between gap-3">
-                <label htmlFor={`${ids}-depth`} className="label">Max depth</label>
+                <label htmlFor={`${ids}-depth`} className="label">Link depth</label>
                 <output htmlFor={`${ids}-depth`} className="text-meta font-semibold text-ink tabular-nums">
                   {config.maxDepth} {config.maxDepth === 1 ? 'level' : 'levels'}
                 </output>
               </div>
               <p id={`${ids}-depth-hint`} className="hint mb-2">
-                How many links deep to follow from the start page, up to {policy.maxDepth}
+                How many links away from the first page to go, up to {policy.maxDepth}
               </p>
               <input
                 id={`${ids}-depth`}
@@ -336,8 +337,8 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
           </div>
 
           <fieldset>
-            <legend className="label">Viewport</legend>
-            <p className="hint mb-2">Screen size for the axe-core pass (reflow is always also tested at 320 px)</p>
+            <legend className="label">Screen size</legend>
+            <p className="hint mb-2">The size your pages are opened at</p>
             <div className="flex flex-wrap gap-2">
               {VIEWPORT_PRESETS.map((preset) => {
                 const selected = config.viewport?.width === preset.width;
@@ -369,8 +370,8 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
                 </span>
                 <Lock className="h-4 w-4 text-foreground-muted" strokeWidth={1.8} aria-hidden="true" />
                 <span>
-                  <span className="row-title block">Scan behind a sign-in</span>
-                  <span className="block text-secondary text-foreground-muted">Sign in first to reach protected pages</span>
+                  <span className="row-title block">Test pages behind a sign-in</span>
+                  <span className="block text-secondary text-foreground-muted">The scanner signs in first with a test account</span>
                 </span>
               </label>
 
@@ -443,8 +444,8 @@ export function ScanForm({ defaultShowAdvanced = false }: ScanFormProps = {}) {
           )}
 
           <div>
-            <label htmlFor={`${ids}-exclude`} className="label">Exclude patterns</label>
-            <p id={`${ids}-exclude-hint`} className="hint mb-2">URL patterns to skip, one per line</p>
+            <label htmlFor={`${ids}-exclude`} className="label">Pages to skip</label>
+            <p id={`${ids}-exclude-hint`} className="hint mb-2">One address or pattern per line</p>
             <textarea
               id={`${ids}-exclude`}
               aria-describedby={`${ids}-exclude-hint`}

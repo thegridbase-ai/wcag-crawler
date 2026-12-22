@@ -20,32 +20,34 @@ export function PagesList({ pages }: PagesListProps) {
   return (
     <div className="card">
       <button
+        type="button"
+        aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
         className="w-full flex items-center justify-between text-left"
       >
         <div className="flex items-center gap-3">
           <span className="text-sm font-medium text-foreground">
-            Pages Scanned
+            Pages
           </span>
           <div className="flex items-center gap-3 text-xs text-foreground-muted">
             <span className="flex items-center gap-1">
               <CheckCircle className="w-3.5 h-3.5 text-success" />
-              {cleanPages.length} clean
+              {cleanPages.length} without problems
             </span>
             <span className="flex items-center gap-1">
               <AlertCircle className="w-3.5 h-3.5 text-serious" />
-              {withIssues.length} with issues
+              {withIssues.length} with problems
             </span>
             {errorPages.length > 0 && (
               <span className="flex items-center gap-1">
                 <XCircle className="w-3.5 h-3.5 text-critical" />
-                {errorPages.length} error
+                {errorPages.length} could not be opened
               </span>
             )}
             {skippedPages.length > 0 && (
               <span className="flex items-center gap-1">
                 <MinusCircle className="w-3.5 h-3.5 text-foreground-muted" />
-                {skippedPages.length} skipped (not auditable)
+                {skippedPages.length} skipped
               </span>
             )}
           </div>
@@ -80,18 +82,19 @@ export function PagesList({ pages }: PagesListProps) {
               </div>
               <div className="flex items-center gap-3 flex-shrink-0 ml-3">
                 {page.status === 'error' ? (
-                  <span className="text-xs text-critical">Error</span>
+                  <span className="text-xs text-critical">Could not open</span>
                 ) : page.status === 'skipped' ? (
                   <span className="text-xs text-foreground-muted">{skipReasonLabel(page.skipReason)}</span>
                 ) : page.issueCount > 0 ? (
-                  <span className="text-xs text-serious">{page.issueCount} issues</span>
+                  <span className="text-xs text-serious">{page.issueCount} {page.issueCount === 1 ? 'problem' : 'problems'}</span>
                 ) : (
-                  <span className="text-xs text-success">Clean</span>
+                  <span className="text-xs text-success">No problems</span>
                 )}
                 <a
                   href={page.url}
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label={`Open ${page.url} in a new tab`}
                   className="text-foreground-muted hover:text-foreground-muted transition-colors"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />

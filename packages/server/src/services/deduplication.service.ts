@@ -17,12 +17,12 @@ export interface SharedComponent {
 }
 
 const REGION_LABELS: Record<string, string> = {
-  header: 'Site Header',
-  nav: 'Main Navigation',
-  footer: 'Site Footer',
+  header: 'Header',
+  nav: 'Menu',
+  footer: 'Footer',
   aside: 'Sidebar',
-  'repeated-element': 'Repeated Element',
-  'duplicate-page': 'Duplicate Page Content',
+  'repeated-element': 'Repeated on several pages',
+  'duplicate-page': 'Same page at several addresses',
 };
 
 export class DeduplicationService {
@@ -189,8 +189,6 @@ export class DeduplicationService {
     // Create shared components for groups that appear on enough pages
     for (const [key, group] of selectorGroups) {
       if (group.pageIds.size >= minPages) {
-        // Generate a readable label from the selector
-        const label = this.generateSelectorLabel(group.selector, group.ruleId);
         const fingerprint = `selector:${key}`;
 
         sharedComponents.push({
@@ -198,7 +196,7 @@ export class DeduplicationService {
           scan_id: scanId,
           region: 'repeated-element',
           fingerprint,
-          label,
+          label: REGION_LABELS['repeated-element'],
           page_count: group.pageIds.size,
           issue_count: 1, // Each selector group is one unique issue
           sample_html: group.sampleHtml,
@@ -398,39 +396,6 @@ export class DeduplicationService {
     }
 
     return sharedComponents;
-  }
-
-  /**
-   * Generate a human-readable label from a selector
-   */
-  private generateSelectorLabel(selector: string, _ruleId: string): string {
-    // Try to extract meaningful info from selector
-    const idMatch = selector.match(/#([\w-]+)/);
-    const classMatch = selector.match(/\.([\w-]+)/);
-    const tagMatch = selector.match(/^(\w+)/);
-
-    let elementName = 'Element';
-    if (idMatch) {
-      // Convert ID to readable: button-addon2 -> "Button Addon 2"
-      elementName = idMatch[1]
-        .replace(/[-_]/g, ' ')
-        .replace(/(\d+)/g, ' $1')
-        .split(' ')
-        .map(w => w.charAt(0).toUpperCase() + w.slice(1))
-        .join(' ')
-        .trim();
-    } else if (classMatch) {
-      elementName = classMatch[1]
-        .replace(/[-_]/g, ' ')
-        .split(' ')
-        .map(w => w.charAt(0).toUpperCase() + w.slice(1))
-        .join(' ')
-        .trim();
-    } else if (tagMatch) {
-      elementName = tagMatch[1].charAt(0).toUpperCase() + tagMatch[1].slice(1);
-    }
-
-    return `Repeated: ${elementName}`;
   }
 
   private saveSharedComponents(components: SharedComponent[]): void {

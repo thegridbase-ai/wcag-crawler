@@ -1,82 +1,28 @@
-# Build stage
-FROM node:20-bookworm-slim AS builder
-
-# Install pnpm
-RUN npm install -g pnpm
-
+# AccessPulse in one container: the web app and the scanner on port 3001.
+FROM node:22-bookworm-slim AS builder
+# better-sqlite3 is compiled when no ready-made build fits.
+RUN apt-get update && apt-get install -y python3 make g++ && rm -rf /var/lib/apt/lists/*
+RUN npm install -g pnpm@9
 WORKDIR /app
-
-# Copy package files
-COPY package.json pnpm-workspace.yaml pnpm-lock.yaml* ./
-COPY packages/server/package.json ./packages/server/
-COPY packages/client/package.json ./packages/client/
-COPY packages/cli/package.json ./packages/cli/
-
-# Install dependencies
-RUN pnpm install --frozen-lockfile
-
-# Copy source code
 COPY . .
+RUN pnpm install --frozen-lockfile \
+  && pnpm --filter server build \
+  && pnpm --filter client build \
+  && pnpm --filter server deploy --prod /server
 
-# Build
-RUN pnpm build
-
-# Production stage
-FROM node:20-bookworm-slim
-
-# Install Chromium dependencies for Playwright
-RUN apt-get update && apt-get install -y \
-    libnss3 \
-    libnspr4 \
-    libatk1.0-0 \
-    libatk-bridge2.0-0 \
-    libcups2 \
-    libdrm2 \
-    libdbus-1-3 \
-    libxkbcommon0 \
-    libxcomposite1 \
-    libxdamage1 \
-    libxfixes3 \
-    libxrandr2 \
-    libgbm1 \
-    libasound2 \
-    libpango-1.0-0 \
-    libcairo2 \
-    && rm -rf /var/lib/apt/lists/*
-
-# Install pnpm
-RUN npm install -g pnpm
-
+FROM node:22-bookworm-slim
 WORKDIR /app
-
-# Copy built files
+COPY --from=builder /server ./packages/server
 COPY --from=builder /app/packages/server/dist ./packages/server/dist
-COPY --from=builder /app/packages/server/package.json ./packages/server/
 COPY --from=builder /app/packages/client/dist ./packages/client/dist
-COPY --from=builder /app/package.json ./
-COPY --from=builder /app/pnpm-workspace.yaml ./
+RUN cd packages/server && npx playwright install --with-deps chromium
 
-# Install production dependencies only
-COPY packages/server/package.json ./packages/server/
-RUN cd packages/server && pnpm install --prod
-
-# Install Playwright browsers
-RUN cd packages/server && npx playwright install chromium
-
-# Create data directory
-RUN mkdir -p /app/packages/server/data
-
-# Set environment variables
 ENV NODE_ENV=production
 ENV PORT=3001
-ENV DATABASE_PATH=/app/packages/server/data/a11y-crawler.db
-
-# Expose port
+ENV DATABASE_PATH=/app/packages/server/data/accesspulse.db
+# Keeps the memory of a long scan down.
+ENV MALLOC_ARENA_MAX=2
 EXPOSE 3001
-
-# Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD curl -f http://localhost:3001/health || exit 1
-
-# Start the server
+HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
+  CMD node -e "fetch('http://localhost:3001/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
 CMD ["node", "packages/server/dist/index.js"]

@@ -46,3 +46,7 @@ test-results/
 .cache/
 .vercel
 .claude/
+
+# Maintainer notes, kept on the maintainer's machine
+.private-notes/
+STATE.md

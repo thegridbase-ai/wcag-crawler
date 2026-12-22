@@ -2,7 +2,7 @@
   "name": "wcag-crawler",
   "version": "1.0.0",
   "private": true,
-  "description": "WCAG 2.1 AA Site-Wide Accessibility Scanner with Smart Component Deduplication",
+  "description": "Find and fix accessibility problems on a website: web app, command line and GitHub Action",
   "scripts": {
     "dev": "concurrently \"pnpm --filter server dev\" \"pnpm --filter client dev\"",
     "build": "pnpm --filter server build && pnpm --filter client build && pnpm --filter accesspulse build",

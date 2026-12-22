@@ -15,16 +15,22 @@ const SEGMENT: Record<CriterionStatus, string> = {
 };
 
 const CHECK_LABELS: Record<string, string> = {
-  axe: 'axe-core',
-  keyboard: 'Keyboard walk',
-  reflow: 'Reflow 320 px',
+  axe: 'Page code (axe-core)',
+  keyboard: 'Keyboard',
+  reflow: 'Zoom',
   'text-spacing': 'Text spacing',
-  autocomplete: 'Autocomplete',
-  'field-contrast': 'Field contrast',
-  inventory: 'Inventory',
-  'reading-order': 'Reading order (simulated)',
-  site: 'Cross-page',
+  autocomplete: 'Form filling',
+  'field-contrast': 'Field borders',
+  inventory: 'Media and forms',
+  'reading-order': 'Reading order',
+  site: 'Across pages',
 };
+
+function overviewHeading({ verdict, verdictText, counts, target }: ConformanceReport): string {
+  if (verdict === 'not-tested') return verdictText;
+  if (counts.fail > 0) return `${counts.fail === 1 ? 'rule' : 'rules'} of ${target.label} not met. Start with the problems below.`;
+  return `problems found by the scan. ${counts.review + counts.manual} rules still need a person.`;
+}
 
 export function ConformanceOverview({
   conformance,
@@ -57,8 +63,8 @@ export function ConformanceOverview({
         <div className="mt-5 flex flex-wrap items-end gap-x-6 gap-y-3">
           <p className="hero-num" aria-hidden="true">{conformance.counts.fail}</p>
           <h2 id="overview-heading" className="min-w-0 flex-[1_1_280px] text-large-heading">
-            <span className="sr-only">{conformance.counts.fail} criteria fail. </span>
-            {conformance.verdictText}
+            <span className="sr-only">{conformance.counts.fail} </span>
+            {overviewHeading(conformance)}
           </h2>
         </div>
 
@@ -68,8 +74,8 @@ export function ConformanceOverview({
               <span key={status} className={SEGMENT[status]} style={{ flexGrow: conformance.counts[status] }} />
             ))}
           </div>
-          <ul className="mt-3 flex flex-wrap gap-2" aria-label="Criteria by status">
-            {ORDER.map(status => (
+          <ul className="mt-3 flex flex-wrap gap-2" aria-label="WCAG rules by result">
+            {ORDER.filter(status => conformance.counts[status] > 0).map(status => (
               <li key={status} className={`chip ${STATUS_META[status].tone}`}>
                 <span className={`dot ${SEGMENT[status]}`} aria-hidden="true" />
                 {conformance.counts[status]} {STATUS_META[status].label.toLowerCase()}
@@ -80,15 +86,15 @@ export function ConformanceOverview({
       </div>
 
       <div className="tile tile-accent flex flex-[1_1_320px] flex-col justify-between gap-5">
-        <p className="caps">Automated coverage</p>
+        <p className="caps">How much the scan could check</p>
         <div className="flex flex-wrap items-center gap-5">
-          <div className="progress-ring" style={{ '--deg': `${coverage * 3.6}deg` } as CSSProperties} role="img" aria-label={`${tested} of ${total} criteria have automated evidence`}>
+          <div className="progress-ring" style={{ '--deg': `${coverage * 3.6}deg` } as CSSProperties} role="img" aria-label={`${tested} of ${total} rules checked`}>
             <div className="ring-inner">
               <span className="stat-num">{coverage}%</span>
             </div>
           </div>
           <p className="min-w-0 flex-[1_1_140px] text-secondary">
-            {tested} of {total} criteria have automated evidence. The rest need a person; each comes with a test recipe.
+            The scan checked {tested} of {total} rules, fully or in part. The rest need a person. Open a rule to see how to test it.
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5" aria-label="Checks that ran">
@@ -100,8 +106,8 @@ export function ConformanceOverview({
         </div>
         {deepMissing > 0 && (
           <p className="text-secondary">
-            Keyboard, reflow and focus tests did not finish on {deepMissing} of {conformance.pagesTested}{' '}
-            {conformance.pagesTested === 1 ? 'page' : 'pages'}: they were too slow or too heavy for the hosted scanner.
+            The keyboard and zoom tests did not finish on {deepMissing} of {conformance.pagesTested}{' '}
+            {conformance.pagesTested === 1 ? 'page' : 'pages'}: too slow or too heavy for this scanner.
             To test every page, run <code className="font-code">npx accesspulse</code> on your machine.
           </p>
         )}

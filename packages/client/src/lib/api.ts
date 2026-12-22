@@ -5,7 +5,7 @@ import { expireStoredIdentity } from './auth-expiry';
 
 export type ExportFormat = 'html' | 'pdf' | 'vpat' | 'vpat-pdf' | 'json';
 
-export const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://wcag-crawler-server.onrender.com';
+export const API_BASE_URL = import.meta.env.VITE_API_URL || '';
 
 const api = axios.create({
   baseURL: `${API_BASE_URL}/api`,

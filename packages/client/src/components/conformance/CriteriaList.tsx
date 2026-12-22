@@ -36,7 +36,7 @@ export function CriteriaList({ criteria, filters, onToggleFilter, selectedId, co
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Show criteria by status">
+      <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Show rules by result">
         {ORDER.map(status => {
           const active = filters.has(status);
           return (
@@ -57,7 +57,7 @@ export function CriteriaList({ criteria, filters, onToggleFilter, selectedId, co
 
       {visible.length === 0 ? (
         <p className="p-5 text-foreground-muted">
-          No criteria match these filters.
+          No rules match these filters.
         </p>
       ) : (
         <ul className="flex flex-col gap-2">
@@ -72,11 +72,11 @@ export function CriteriaList({ criteria, filters, onToggleFilter, selectedId, co
                   <span className="icon-disc font-semibold text-[11px] text-ink">{c.id}</span>
                   <span className="min-w-0 flex-1 pt-1">
                     <span className="row-title block wrap-anywhere">{c.name}</span>
-                    <span className="block text-secondary text-foreground-muted">Level {c.level}{c.since !== '2.0' ? ` · new in ${c.since}` : ''}</span>
+                    <span className="block text-secondary text-foreground-muted">Level {c.level}{c.since !== '2.0' ? ` · since WCAG ${c.since}` : ''}</span>
                   </span>
                   {c.failures.length > 0 && (
                     <span className="hidden pt-1.5 text-meta text-foreground-muted sm:inline">
-                      {(() => { const n = c.failures.reduce((sum, f) => sum + f.instances, 0); return `${n} instance${n === 1 ? '' : 's'}`; })()}
+                      {(() => { const n = c.failures.reduce((sum, f) => sum + f.instances, 0); return `${n} place${n === 1 ? '' : 's'}`; })()}
                     </span>
                   )}
                   <span className="pt-1"><StatusPill status={c.status} /></span>
@@ -93,7 +93,7 @@ export function CriteriaList({ criteria, filters, onToggleFilter, selectedId, co
 
                   {c.failures.length > 0 && (
                     <div>
-                      <h4 className="caps mb-2">Failures</h4>
+                      <h4 className="caps mb-2">Problems found</h4>
                       <ul className="flex flex-col gap-1.5">
                         {c.failures.map(f => (
                           <li key={f.ruleId} className="row-compact flex-wrap items-start bg-tile">
@@ -113,7 +113,7 @@ export function CriteriaList({ criteria, filters, onToggleFilter, selectedId, co
                           </li>
                         ))}
                       </ul>
-                      <p className="mt-2 hint">{locked ? 'The full report lists' : 'See the Issues tab for'} every element, its HTML and a suggested fix.</p>
+                      <p className="mt-2 hint">{locked ? 'The full report lists' : 'See the Problems tab for'} every place and how to fix it.</p>
                     </div>
                   )}
 
@@ -144,7 +144,7 @@ export function CriteriaList({ criteria, filters, onToggleFilter, selectedId, co
                   {c.evidence.length > 0 && (
                     <div>
                       <h4 className="caps mb-2 flex items-center gap-2">
-                        <FlaskConical className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />Automated evidence
+                        <FlaskConical className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />What the scan checked
                       </h4>
                       <ul className="flex flex-col gap-1 text-secondary text-foreground-muted">
                         {c.evidence.map(e => <li key={e} className="flex items-center gap-2"><span className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-dot-off" aria-hidden="true" />{e}</li>)}

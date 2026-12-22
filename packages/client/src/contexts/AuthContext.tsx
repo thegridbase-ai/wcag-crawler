@@ -85,12 +85,11 @@ function loadGoogleScript(onReady: () => void): () => void {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() ?? '';
   const [state, setState] = useState<AuthStateResponse>(ANONYMOUS_STATE);
   const [loading, setLoading] = useState(Boolean(authTokenStorage.get()));
   const [storedView, setStoredView] = useState<ViewAs>(() => viewAsStorage.get());
   const [googleReady, setGoogleReady] = useState(false);
-  const [audienceMatches, setAudienceMatches] = useState(false);
+  const [clientId, setClientId] = useState('');
 
   const acceptCredential = useCallback(async (response: GoogleCredentialResponse) => {
     if (!response.credential) return;
@@ -128,18 +127,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(AUTH_INVALID_EVENT, onInvalidIdentity);
   }, []);
 
+  // Sign-in follows the server. A client ID built into the web app has to match it.
   useEffect(() => {
-    if (!clientId) {
-      setAudienceMatches(false);
-      return;
-    }
+    const builtIn = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() ?? '';
     authApi.config()
-      .then(config => setAudienceMatches(config.googleClientId === clientId))
-      .catch(() => setAudienceMatches(false));
-  }, [clientId]);
+      .then(({ googleClientId }) => setClientId(!builtIn || builtIn === googleClientId ? googleClientId : ''))
+      .catch(() => setClientId(''));
+  }, []);
 
   useEffect(() => {
-    if (!clientId || !audienceMatches) return;
+    if (!clientId) return;
     return loadGoogleScript(() => {
       window.google?.accounts.id.initialize({
         client_id: clientId,
@@ -147,7 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
       setGoogleReady(Boolean(window.google?.accounts.id));
     });
-  }, [acceptCredential, audienceMatches, clientId]);
+  }, [acceptCredential, clientId]);
 
   const renderGoogleButton = useCallback((element: HTMLElement) => {
     if (!googleReady) return;
@@ -179,11 +176,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     viewAs: state.role === 'admin' ? storedView : null,
     setViewAs,
     loading,
-    configured: Boolean(clientId && audienceMatches),
+    configured: Boolean(clientId),
     googleReady,
     renderGoogleButton,
     signOut,
-  }), [audienceMatches, clientId, googleReady, loading, renderGoogleButton, setViewAs, signOut, state, storedView]);
+  }), [clientId, googleReady, loading, renderGoogleButton, setViewAs, signOut, state, storedView]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

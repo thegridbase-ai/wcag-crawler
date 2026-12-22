@@ -190,6 +190,8 @@ export interface KeyboardSummary {
   trap: boolean;
   skipLink: 'ok' | 'hidden' | 'missing';
   order: Array<{ label: string; selector: string; indicator: boolean }>;
+  /** Popups that covered the page, and how the scan got past them. */
+  popups?: Array<{ label: string; closedWith: 'escape' | 'button' | 'forced' | null }>;
 }
 
 export interface PageInsight {

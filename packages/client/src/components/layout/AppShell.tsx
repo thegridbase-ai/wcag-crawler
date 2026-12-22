@@ -30,14 +30,14 @@ export function AppShell({ children }: AppShellProps) {
           <div className="flex min-w-0 items-center gap-3">
             <LogoMark className="h-6 w-6" />
             <p className="min-w-0">
-              <span className="font-semibold text-ink">AccessPulse</span> by TheGridBase. Automated testing finds
-              failures; it cannot prove conformance.
+              <span className="font-semibold text-ink">AccessPulse</span> by TheGridBase. A scan finds problems; it cannot
+              prove that a site is fully accessible.
             </p>
           </div>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2">
             <Link to="/history" className="text-link hover:text-ink">Scan history</Link>
-            {SOURCE_URL && <a href={`${SOURCE_URL}#github-action`} className="text-link hover:text-ink">GitHub Action</a>}
-            <a href="https://www.w3.org/WAI/WCAG22/quickref/" className="text-link hover:text-ink">WCAG quick reference</a>
+            {SOURCE_URL && <a href={SOURCE_URL} className="text-link hover:text-ink">GitHub</a>}
+            <a href="https://www.w3.org/WAI/WCAG22/quickref/" className="text-link hover:text-ink">WCAG guidelines</a>
           </nav>
         </footer>
       </div>

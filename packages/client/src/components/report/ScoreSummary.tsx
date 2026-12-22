@@ -31,7 +31,7 @@ export function ScoreSummary({ summary }: ScoreSummaryProps) {
           </div>
         </div>
         <div className="min-w-0">
-          <p className="caps">Issue score</p>
+          <p className="caps">Score</p>
           <span className={`tag mt-2 ${label.tone}`}>{label.text}</span>
         </div>
       </div>
@@ -39,21 +39,21 @@ export function ScoreSummary({ summary }: ScoreSummaryProps) {
       <div className="tile flex flex-[1_1_220px] flex-col">
         <div>
           <p className="stat-num">{summary.totalPages}</p>
-          <p className="text-meta font-semibold text-foreground-muted">Pages Scanned</p>
+          <p className="text-meta font-semibold text-foreground-muted">Pages tested</p>
         </div>
         <div className="mt-4 border-t border-hairline pt-4">
           <p className="stat-num">{summary.totalIssuesDeduplicated}</p>
-          <p className="text-meta font-semibold text-foreground-muted">Deduplicated Findings</p>
+          <p className="text-meta font-semibold text-foreground-muted">Places to fix</p>
         </div>
       </div>
 
       <div className="tile flex-[2_1_420px]">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-          <p className="caps">Rule Types by Severity</p>
+          <p className="caps">Kinds of problem by severity</p>
           <p className="row-title">
             {hasDistinctRuleCount
-              ? `${summary.totalRuleTypes} distinct ${summary.totalRuleTypes === 1 ? 'rule' : 'rules'}`
-              : `${totalRuleSeverityGroups} ${totalRuleSeverityGroups === 1 ? 'rule group' : 'rule groups'}`}
+              ? `${summary.totalRuleTypes} in total`
+              : `${totalRuleSeverityGroups} in total`}
           </p>
         </div>
 
@@ -72,15 +72,15 @@ export function ScoreSummary({ summary }: ScoreSummaryProps) {
                 <p className="stat-num">{value}</p>
                 <p className="flex items-center gap-1.5 text-meta font-semibold">
                   <span className={`dot ${SEVERITY_COLORS[s].dot}`} aria-hidden="true" />
-                  {s.charAt(0).toUpperCase() + s.slice(1)} {value === 1 ? 'rule' : 'rules'}
+                  {s.charAt(0).toUpperCase() + s.slice(1)}
                 </p>
-                {rawCount > value && <p className="text-meta text-foreground-muted">{rawCount} occurrences</p>}
+                {rawCount > value && <p className="text-meta text-foreground-muted">{rawCount} places</p>}
               </div>
             );
           })}
         </div>
         {hasCrossSeverityRules && (
-          <p className="mt-3 hint">A rule can appear in more than one severity group.</p>
+          <p className="mt-3 hint">One kind of problem can have more than one severity.</p>
         )}
       </div>
     </div>

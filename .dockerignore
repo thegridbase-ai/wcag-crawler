@@ -1,0 +1,9 @@
+.git
+.private-notes
+**/node_modules
+**/dist
+**/data
+**/.env
+**/.env.*
+!**/.env.example
+docs

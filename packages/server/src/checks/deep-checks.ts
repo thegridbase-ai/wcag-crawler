@@ -7,6 +7,7 @@ import {
   type FieldContrastFinding,
   type FocusStop,
   type KeyboardPrep,
+  type OpenPopup,
   type PageInventory,
   type ProbeTarget,
   type ReflowResult,
@@ -41,12 +42,20 @@ export interface ReviewItem {
   samples: ProbeTarget[];
 }
 
+export interface PopupSummary {
+  label: string;
+  /** How it was closed; 'forced' means the scanner had to hide it, null that it stayed open. */
+  closedWith: 'escape' | 'button' | 'forced' | null;
+}
+
 export interface KeyboardSummary {
   stops: number;
   completed: boolean;
   trap: boolean;
   skipLink: 'ok' | 'hidden' | 'missing';
   order: Array<{ label: string; selector: string; indicator: boolean }>;
+  /** Popups that covered the page or kept focus inside, in the order they were met. */
+  popups?: PopupSummary[];
 }
 
 export interface DeepCheckResult {
@@ -73,6 +82,7 @@ const UNDERSTANDING: Record<string, string> = {
   '2.1.1': 'keyboard',
   '2.1.2': 'no-keyboard-trap',
   '2.4.1': 'bypass-blocks',
+  '2.4.3': 'focus-order',
   '2.4.7': 'focus-visible',
   '2.4.11': 'focus-not-obscured-minimum',
   '2.4.12': 'focus-not-obscured-enhanced',
@@ -254,7 +264,7 @@ export async function runDeepChecks(page: Page, options: DeepCheckOptions): Prom
 
   // Keyboard walk with real Tab presses.
   try {
-    const keyboard = await withTimeout(walkKeyboard(page, options, push, result), 25000, null);
+    const keyboard = await withTimeout(walkKeyboard(page, options, push, result), WALK_BUDGET_MS + 6000, null);
     if (keyboard) {
       result.keyboard = keyboard;
       result.ran.push('keyboard');
@@ -306,22 +316,92 @@ export async function runDeepChecks(page: Page, options: DeepCheckOptions): Prom
   return result;
 }
 
+/** Time for the Tab walk, popups included; what was seen by then is still reported. */
+const WALK_BUDGET_MS = 22000;
+const MAX_POPUPS = 2;
+
 async function walkKeyboard(
   page: Page,
   options: DeepCheckOptions,
   push: (f: DeepFinding) => void,
   result: DeepCheckResult,
 ): Promise<KeyboardSummary> {
-  const maxStops = options.maxTabStops ?? 80;
-  const prep = await page.evaluate(() => window.__apProbe.prepareKeyboard()) as KeyboardPrep;
+  const deadline = Date.now() + WALK_BUDGET_MS;
+  const popups: PopupSummary[] = [];
 
-  for (const el of prep.pseudoInteractive) {
-    push(finding('ap-not-keyboard-operable', el,
-      `"${el.label || el.selector}" responds to clicks (onclick or an interactive role) but is not focusable. Use a native button or link, or add tabindex="0" and key handling.`));
+  for (;;) {
+    const walk = await walkPage(page, options, push, result, deadline, popups.length < MAX_POPUPS);
+    const summary = popups.length > 0 ? { ...walk.summary, popups } : walk.summary;
+    if (!walk.popup) {
+      // Hiding a popup does not remove a script that keeps focus, so Tab may still go nowhere.
+      const last = popups[popups.length - 1];
+      if (last?.closedWith === 'forced' && summary.stops === 0) {
+        last.closedWith = null;
+        reviewBlockedTest(last.label, []);
+      }
+      return summary;
+    }
+
+    const { label } = walk.popup;
+    const closedWith = await closePopup(page);
+    popups.push({ label, closedWith });
+    if (closedWith === 'forced' || closedWith === null) {
+      result.reviews.push({
+        source: 'keyboard', ruleId: 'ap-dialog-focus-review', criteria: ['2.1.2'],
+        message: `${popupName(label)} did not close with Escape, and no close button was found. Check that keyboard users can close it and return to the page.`,
+        helpUrl: understandingUrl('2.1.2'), count: 1, samples: [walk.popup],
+      });
+    }
+    if (closedWith === null) {
+      reviewBlockedTest(label, [walk.popup]);
+      return { ...walk.summary, popups };
+    }
+    // Start again from the top of the page that the popup was covering.
   }
 
+  function reviewBlockedTest(label: string, samples: ProbeTarget[]) {
+    result.reviews.push({
+      source: 'keyboard', ruleId: 'ap-popup-blocked-test', criteria: ['2.1.1', '2.4.3', '2.4.7'],
+      message: `${popupName(label)} stayed in the way, so the keyboard test did not reach the page behind it. Test that page by hand.`,
+      helpUrl: understandingUrl('2.1.1'), count: 1, samples,
+    });
+  }
+}
+
+function popupName(label: string): string {
+  return label ? `The popup "${label}"` : 'A popup';
+}
+
+interface Walk {
+  summary: KeyboardSummary;
+  /** Set when a popup stopped the walk. */
+  popup: OpenPopup | null;
+}
+
+async function walkPage(
+  page: Page,
+  options: DeepCheckOptions,
+  push: (f: DeepFinding) => void,
+  result: DeepCheckResult,
+  deadline: number,
+  handlePopups: boolean,
+): Promise<Walk> {
+  const maxStops = options.maxTabStops ?? 80;
+  const prep = await page.evaluate(() => window.__apProbe.prepareKeyboard()) as KeyboardPrep;
+  const covering = async () => (handlePopups
+    ? await page.evaluate(() => window.__apProbe.coveringPopup()) as OpenPopup | null
+    : null);
+
+  let popup: OpenPopup | null = await covering();
   await page.evaluate(() => {
-    (document.activeElement as HTMLElement | null)?.blur?.();
+    if (!window.__apProbe.focusInPopup()) {
+      // Focusing the body, not only blurring, makes the next Tab start at the top of the page.
+      const { body } = document;
+      const tabindex = body.getAttribute('tabindex');
+      body.tabIndex = -1;
+      body.focus({ preventScroll: true });
+      if (tabindex === null) body.removeAttribute('tabindex'); else body.setAttribute('tabindex', tabindex);
+    }
     window.scrollTo(0, 0);
   });
 
@@ -337,7 +417,14 @@ async function walkKeyboard(
   let emptyPresses = 0;
   const noIndicator: FocusStop[] = [];
 
-  for (let i = 0; i < maxStops; i++) {
+  /** True when Tab is kept inside a popup while the page behind it was never reached. */
+  const keptInPopup = async (): Promise<boolean> => {
+    if (!handlePopups) return false;
+    popup = await page.evaluate((keys: string[]) => window.__apProbe.trappingPopup(keys), visited) as OpenPopup | null;
+    return popup !== null;
+  };
+
+  for (let i = 0; i < maxStops && Date.now() < deadline; i++) {
     await page.keyboard.press('Tab');
     await page.waitForTimeout(40);
 
@@ -364,6 +451,7 @@ async function walkKeyboard(
         continue;
       }
       if (++repeat >= 3) {
+        if (popup || await keptInPopup()) break;
         const escaped = await tryEscape(page, id);
         if (!escaped) {
           trap = true;
@@ -376,8 +464,28 @@ async function walkKeyboard(
     repeat = 0;
     containerRepeat = 0;
 
-    if (firstId !== null && id === firstId) { completed = true; break; }
+    if (firstId !== null && id === firstId) {
+      completed = popup !== null || !(await keptInPopup());
+      break;
+    }
     if (firstId === null) firstId = id;
+
+    // A popup can also open during the walk. Everything behind it is covered, which is one problem, not one per element.
+    if (!popup && stop.obscured === 'full') popup = await covering();
+    if (popup && !(await page.evaluate(() => window.__apProbe.focusInPopup()))) {
+      push(finding('ap-focus-obscured', popup,
+        `${popupName(popup.label)} covers the page, but keyboard focus stays on the page behind it ("${stop.label || stop.selector}"), where users cannot see it. Move focus into the popup when it opens, and back to the page when it closes.`));
+      // 2.4.11 is new in 2.2; under 2.0 and 2.1 the same problem is a question of focus order.
+      if (!isCriterionInScope('2.4.11', options.target) && isCriterionInScope('2.4.3', options.target)) {
+        result.reviews.push({
+          source: 'keyboard', ruleId: 'ap-popup-focus-review', criteria: ['2.4.3'],
+          message: `${popupName(popup.label)} covers the page, but keyboard focus stays on the page behind it. Check that focus moves into the popup when it opens.`,
+          helpUrl: understandingUrl('2.4.3'), count: 1, samples: [popup],
+        });
+      }
+      break;
+    }
+
     prevId = id;
     stops.push(stop);
     visited.push(id);
@@ -387,6 +495,7 @@ async function walkKeyboard(
       const recent = new Set(visited.slice(-12));
       const unique = new Set(visited).size;
       if (recent.size <= 3 && unique < Math.max(6, prep.candidates * 0.5)) {
+        if (popup || await keptInPopup()) break;
         const escaped = await tryEscape(page, id);
         if (!escaped && stop.inDialog) {
           if (isCriterionInScope('2.1.2', options.target)) {
@@ -420,13 +529,27 @@ async function walkKeyboard(
     push(finding('ap-focus-not-visible', stop, `No visual change detected when "${stop.label || stop.selector}" receives keyboard focus (outline, shadow, border, colour and background were compared).`));
   }
 
+  const summary: KeyboardSummary = {
+    stops: stops.length,
+    completed: completed && popup === null,
+    trap,
+    skipLink: 'missing',
+    order: stops.slice(0, 40).map(s => ({ label: s.label, selector: s.selector, indicator: s.indicator && !s.offscreen })),
+  };
+  // The checks below describe the page itself, so they wait until no popup is in the way.
+  if (popup) return { summary, popup };
+
+  for (const el of prep.pseudoInteractive) {
+    push(finding('ap-not-keyboard-operable', el,
+      `"${el.label || el.selector}" responds to clicks (onclick or an interactive role) but is not focusable. Use a native button or link, or add tabindex="0" and key handling.`));
+  }
+
   // Skip link: the first Tab stop.
-  let skipLink: KeyboardSummary['skipLink'] = 'missing';
   const first = stops[0];
   if (first && first.tag === 'a' && /skip|jump to|main content|go to content/i.test(first.label) && /href="#/.test(first.html)) {
-    skipLink = first.offscreen ? 'hidden' : 'ok';
+    summary.skipLink = first.offscreen ? 'hidden' : 'ok';
   }
-  if (skipLink === 'missing' && isCriterionInScope('2.4.1', options.target)) {
+  if (summary.skipLink === 'missing' && isCriterionInScope('2.4.1', options.target)) {
     const landmarks = result.inventory?.landmarks ?? [];
     if (!landmarks.includes('main')) {
       result.reviews.push({
@@ -448,13 +571,31 @@ async function walkKeyboard(
     }
   }
 
-  return {
-    stops: stops.length,
-    completed,
-    trap,
-    skipLink,
-    order: stops.slice(0, 40).map(s => ({ label: s.label, selector: s.selector, indicator: s.indicator && !s.offscreen })),
+  return { summary, popup: null };
+}
+
+/** Close the popup the way a keyboard user would: Escape, then its close button. Hide it if neither works. */
+async function closePopup(page: Page): Promise<PopupSummary['closedWith']> {
+  const isOpen = () => page.evaluate(() => window.__apProbe.popupIsOpen()) as Promise<boolean>;
+  const closed = async () => {
+    for (let i = 0; i < 6; i++) {
+      await page.waitForTimeout(100);
+      if (!(await isOpen())) return true;
+    }
+    return false;
   };
+
+  await page.keyboard.press('Escape');
+  if (await closed()) return 'escape';
+
+  if (await page.evaluate(() => window.__apProbe.focusCloseButton())) {
+    await page.keyboard.press('Enter');
+    if (await closed()) return 'button';
+  }
+
+  await page.evaluate(() => window.__apProbe.hidePopup());
+  await page.waitForTimeout(100);
+  return (await isOpen()) ? null : 'forced';
 }
 
 /** Press Escape, then Tab a few times; true when focus reaches an element other than `id`. */
