@@ -12,9 +12,9 @@ export function resolveAuthRuntimeConfig(
     .map(email => email.trim().toLowerCase())
     .filter(Boolean);
 
-  if (env.NODE_ENV === 'production') {
-    if (!googleClientId) throw new Error('GOOGLE_CLIENT_ID is required in production');
-    if (adminEmails.length === 0) throw new Error('ADMIN_EMAILS is required in production');
+  // Neither is set on a self-hosted copy without sign-in. One without the other is a mistake.
+  if (env.NODE_ENV === 'production' && Boolean(googleClientId) !== adminEmails.length > 0) {
+    throw new Error('Set GOOGLE_CLIENT_ID and ADMIN_EMAILS together, or leave both empty to turn sign-in off');
   }
 
   return { googleClientId, adminEmails };

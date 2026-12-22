@@ -39,7 +39,7 @@ Visitors can check 10 pages per scan and start 3 scans per hour. The server also
 | Signed in with Google | 50 | 3 | No |
 | Admin | No limit | 5 | Yes |
 
-Sign-in is off until you set `GOOGLE_CLIENT_ID`.
+Sign-in is off until you set `GOOGLE_CLIENT_ID` and `ADMIN_EMAILS`. Create the ID in the [Google Cloud console](https://console.cloud.google.com/apis/credentials) and add the address of your copy to its allowed origins.
 
 ## Settings
 
@@ -49,8 +49,8 @@ All of them are optional environment variables.
 |---|---|
 | `PORT` | Port of the server, 3001 by default |
 | `DATABASE_PATH` | Where scans are stored (SQLite) |
-| `GOOGLE_CLIENT_ID` | Turns on sign-in with Google. Set the same value as `VITE_GOOGLE_CLIENT_ID` when you build the website |
-| `ADMIN_EMAILS` | Google accounts with admin access, separated by commas |
+| `GOOGLE_CLIENT_ID` | Turns on sign-in with Google. Needs `ADMIN_EMAILS` too |
+| `ADMIN_EMAILS` | Google accounts with admin access, separated by commas. Needs `GOOGLE_CLIENT_ID` too |
 | `MAX_BROWSER_CONCURRENCY` | Pages tested at the same time |
 | `MEMORY_LIMIT_MB` | Memory the scanner should stay under |
 | `CLIENT_URL` | Addresses that may use this server when the website runs somewhere else, separated by commas |
@@ -66,7 +66,7 @@ Plan for 1 GB or more. With 512 MB the scanner works, but it may skip the keyboa
 
 | Request | What it does |
 |---|---|
-| `POST /api/scans` | Start a scan: `{ "url": "https://example.com", "config": { "maxPages": 5 } }` |
+| `POST /api/scans` | Start a scan: `{ "url": "https://example.com", "config": { "maxPages": 5 }, "capabilityProtocol": 1 }` |
 | `GET /api/scans/:id` | Status and progress |
 | `POST /api/scans/:id/cancel` | Stop a scan |
 | `DELETE /api/scans/:id` | Delete a scan |

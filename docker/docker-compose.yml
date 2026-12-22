@@ -5,6 +5,10 @@ services:
       dockerfile: docker/Dockerfile
     ports:
       - "3001:3001"
+    environment:
+      # Optional: sign-in with Google and admin access. See docs/self-hosting.md
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
     volumes:
       - accesspulse-data:/app/packages/server/data
     restart: unless-stopped

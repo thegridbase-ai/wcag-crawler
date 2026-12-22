@@ -30,12 +30,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - run: docker compose -f docker/docker-compose.yml up -d --build --wait
+      - run: docker compose -f docker/docker-compose.yml up -d --build --wait || { docker compose -f docker/docker-compose.yml logs; exit 1; }
       - name: The web app opens and a scan finishes
         run: |
           curl -fsS http://localhost:3001/ | grep -q AccessPulse
           scan=$(curl -fsS -X POST http://localhost:3001/api/scans -H 'content-type: application/json' \
-            -d '{"url":"https://example.com","config":{"maxPages":1}}')
+            -d '{"url":"https://example.com","config":{"maxPages":1},"capabilityProtocol":1}')
           id=$(jq -r .id <<< "$scan"); token=$(jq -r .accessToken <<< "$scan")
           for _ in $(seq 60); do
             status=$(curl -fsS -H "X-Scan-Token: $token" "http://localhost:3001/api/scans/$id" | jq -r .status)
